@@ -1,38 +1,44 @@
 {
- "name": "Pharmedex | حاسبة الجرعات",
- "short_name": "Pharmedex",
- "description": "حاسبة جرعات الأطفال: الجرعة بالملغ وحجم الشراب بالمليلتر",
- "start_url": "./",
- "id": "/pharmedex-calculator/",
- "scope": "./",
- "display": "standalone",
- "orientation": "any",
- "theme_color": "#171030",
- "background_color": "#171030",
- "icons": [
-  {
-   "src": "192.png",
-   "sizes": "192x192",
-   "type": "image/png",
-   "purpose": "any"
-  },
-  {
-   "src": "512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "any"
-  },
-  {
-   "src": "maskable-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "maskable"
-  }
- ],
- "lang": "ar",
- "dir": "rtl",
- "categories": [
-  "medical",
-  "health"
- ]
+  "name": "Pharmedex | حاسبة الجرعات",
+  "short_name": "Pharmedex",
+  "description": "حاسبة جرعات الأطفال: الجرعة بالملغ وحجم الشراب بالمليلتر",
+  "start_url": "./",
+  "id": "/pharmedex-calculator/",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#171030",
+  "background_color": "#171030",
+  "icons": [
+    {
+      "src": "192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "lang": "ar",
+  "dir": "rtl",
+  "categories": [
+    "medical",
+    "health"
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://nerorero64nerorero64nerorero64-spec.github.io/pharmedex-calculator/manifest.json"
+    }
+  ]
 }
