@@ -1,0 +1,739 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pharmedex | حاسبة الجرعات</title><meta name=description content="حاسبة جرعات الأطفال للصيدلي: الجرعة بالملغ وحجم الشراب بالمليلتر"><!--PWA--><link rel=manifest href="manifest.json"><!--/PWA--><link rel=apple-touch-icon href="192.png"><link rel=icon href="192.png"><meta name=theme-color content="#36126e"><meta name=apple-mobile-web-app-capable content=yes><meta name=mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-title content=Pharmedex><meta name=apple-mobile-web-app-status-bar-style content=default><meta name=format-detection content="telephone=no">
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#f6f5fa;color:#271b42;font:16px/1.65 Arial,sans-serif}header,main{max-width:1000px;margin:auto;padding:18px}header,nav,footer,.row{display:flex;align-items:center;gap:12px}header strong{font-size:24px;letter-spacing:-1px}header img{border-radius:50%}header button,footer button:last-child{margin-right:auto}button,input,select{font:inherit;border:1px solid #ded9eb;border-radius:12px;background:white;color:inherit;padding:10px}button{cursor:pointer;font-weight:bold;color:#552695}nav{margin-bottom:20px}nav button{flex:1;padding:15px 3px}svg{width:24px;vertical-align:middle;margin-left:8px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.active,footer button:first-child{background:#6129b8;color:white;border-color:#6129b8}article{display:grid;grid-template-columns:1.55fr 1fr;gap:20px;align-items:start}form,aside,dialog{background:white;border:1px solid #e6e1ef;border-radius:22px;padding:26px;box-shadow:0 8px 26px #25104e07}h1,h2,p{margin:0 0 8px}h1{font-size:26px}p,small{color:#665d79}label{display:block;flex:1;min-width:0;margin-top:15px;font-size:15px;font-weight:bold}input,select{width:100%;margin-top:5px;font-size:16px;background:#fcfbff;font-weight:normal}input{direction:ltr;text-align:right}.row{align-items:end}footer{margin-top:24px}footer button:first-child{flex:1}aside{background:radial-gradient(at top left,#77329d,transparent 65%),#30145e;color:white}output{display:block;white-space:pre-line;font-size:21px;padding:22px 0;overflow-wrap:anywhere}aside small{display:block;color:#eee3ff;border-top:1px solid #ffffff42;padding-top:16px}summary{cursor:pointer;color:#582699;margin-top:18px}section{padding:16px;color:#655c78;font-size:14px}dialog{max-width:min(90%,420px)}dialog::backdrop{background:#17093288}[hidden]{display:none}
+@media(max-width:700px){article{display:block}aside{margin-top:16px}main,header{padding:12px}header{gap:7px}header strong{font-size:20px}header img{width:42px}header button,nav button{font-size:14px}nav{gap:6px;margin-bottom:12px}nav svg{display:block;margin:0 auto 4px}nav button{padding:9px 1px}form,aside{padding:18px}label{font-size:14px}}
+
+body {
+  min-height: 100vh;
+  isolation: isolate;
+  background: #dfefef;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    repeating-radial-gradient(ellipse 85% 65% at -24% 88%, transparent 0 20px, #447d8c1c 21px, transparent 22px 35px),
+    radial-gradient(ellipse at 100% 85%, #88c1c2 0%, transparent 55%),
+    radial-gradient(ellipse at 18% 0%, #bad9ef 0%, transparent 62%),
+    linear-gradient(140deg, #eff7fa 10%, #deeeef 65%, #b4d8da);
+}
+form, aside { box-shadow: 0 12px 40px #21465814; }
+@media (max-width: 700px) {
+  body::before {
+    background-size: 155% 100%, cover, cover, cover;
+    background-position: left center;
+  }
+}
+
+#finder {width:100%;text-align:right;direction:rtl;padding:13px 16px;border:1px solid #b8cccd;background:#f7fbfb}
+#choices {margin:7px 0 18px;max-height:230px;overflow:auto;border:1px solid #d7e4e5;border-radius:14px;background:white}
+.choice {width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:right;border:0;border-radius:0;border-bottom:1px solid #edf1f3;padding:10px 15px;color:#163c49}
+.choice b {font-size:16px}.choice span {color:#536d77;font-weight:normal;font-size:14px}
+.choice:hover,.choice:focus-visible {background:#e9f6f5}
+.routes {display:flex;gap:5px;padding:4px;background:#e8f2f3;border-radius:14px}
+.routes button{flex:1;border:0;color:#315963;background:transparent}
+.routes button[aria-pressed="true"]{background:#195761;color:white}
+#pick{margin-top:12px;background:#eef7f6;color:#154e54;border-color:#b8d5d3;width:100%;text-align:right}
+#noMatches{padding:12px} #fields label{line-height:1.6}
+#basis, #strength {direction:ltr;text-align:start}
+#basis option[value=""], #strength option[value=""], #strength option[value="custom"] {direction:rtl}
+
+.whatsapp-contact {display:inline-flex;align-items:center;gap:8px;padding:5px 13px;border-radius:20px;background:#e1f5ed;color:#10533d;font-weight:700;text-decoration:none;font-size:15px}
+.whatsapp-contact:hover,.whatsapp-contact:focus-visible {background:#c3ebda;text-decoration:underline}
+header {flex-wrap:wrap}
+header img {animation:pharmedex-pulse 3s ease-in-out infinite}
+@keyframes pharmedex-pulse {0%,100%{transform:scale(1)}50%{transform:scale(1.055);box-shadow:0 0 0 4px #9639bb18}}
+@media(prefers-reduced-motion:reduce){header img{animation:none}}
+@media(max-width:600px){header .whatsapp-contact{order:4;margin-inline-start:auto}header{row-gap:6px}}
+
+article{display:block;max-width:760px;margin:auto}article aside{margin-top:18px;scroll-margin-top:14px}
+.choice small{font-weight:normal;color:#34545b;text-align:right;direction:rtl}
+#criteria[hidden],#quick[hidden],label[hidden]{display:none}
+/* v17 */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:hidden}
+button,input,select,a{touch-action:manipulation;-webkit-tap-highlight-color:#6129b822}
+input[type=checkbox]{width:22px!important;height:22px;margin:0 0 0 8px;vertical-align:middle;accent-color:#6129b8}
+input,select{min-height:46px}
+.age{display:flex;gap:8px;align-items:end}.age label{flex:2}.age label+label{flex:1}
+#result{display:block;white-space:normal;font-size:19px;padding:18px 0}
+#result p{margin:0 0 6px;color:inherit}
+.big{font-size:27px;font-weight:bold;line-height:1.35;margin:6px 0 4px;color:#fff}
+.big bdi{background:#ffffff1f;border-radius:10px;padding:0 8px}
+.steps{font-size:14px;color:#e8dcff;text-align:left;margin:8px 0 2px;padding:9px 12px;background:#00000026;border-radius:12px}
+.steps bdi{direction:ltr}
+.warn{display:block;margin-top:8px;padding:9px 12px;border-radius:12px;background:#ffd8a8;color:#5a2d00;font-size:15px;font-weight:bold}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}.tools button{flex:1;min-width:110px;background:#ffffff18;color:#fff;border-color:#ffffff55}
+.tools[hidden]{display:none}
+#history{margin-top:14px;background:#ffffffd9;border:1px solid #e6e1ef;border-radius:18px;padding:4px 16px}
+#history ol{margin:6px 0 10px;padding-inline-start:20px;font-size:14px;color:#3d3354}
+#history li{margin-bottom:8px;white-space:pre-line}
+#history li time{display:block;color:#8a80a0;font-size:12px}
+#history button{font-size:13px;padding:6px 10px}
+@media(max-width:700px){.big{font-size:23px}#result{font-size:17px}}
+#result .rx{font-size:28px;font-weight:800;line-height:1.3;margin:10px 0 14px;padding:12px 14px;border-radius:14px;background:#fff;color:#30145e;text-align:center;letter-spacing:.2px}
+@media(max-width:700px){#result .rx{font-size:23px}}
+.freq{font-size:20px;font-weight:bold;margin:2px 0 6px}
+.phase{margin:10px 0 0;padding-top:8px;border-top:1px dashed #ffffff40}
+.phase:first-child{border:0;padding-top:0;margin-top:0}
+.src{font-size:13px;color:#e6d9ff}.src a{color:#fff}
+#useInfo{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:#f1edfa;color:#3d2a66;font-size:14px}
+#useInfo:empty{display:none}
+</style>
+<header><img width="54" height="54" src="192.png" alt=""><strong>Pharmedex</strong><small>الإصدار 17</small><a class="whatsapp-contact" href="https://wa.me/218912591010" target="_blank" rel="noopener noreferrer">واتساب <bdi dir="ltr">0912591010</bdi></a><!--PWA--><button id="install">↓ تثبيت التطبيق</button><!--/PWA--></header>
+<main><!--PWA--><p id="offline-state" role="status" style="padding:8px 12px;background:#edf8f6;border-radius:12px">جارٍ تجهيز النسخة المحدّثة للعمل دون إنترنت…</p><!--/PWA--><article><form autocomplete="off" novalidate><h1>حاسبة الجرعات</h1><p id="intro">اختر الدواء والحالة، وأدخل الوزن (والعمر إن وُجد): تظهر كمية الجرعة بالمليلتر، وعدد المرات في اليوم، ومدة العلاج حسب Medscape.</p><div id="fields"></div><footer><button>احسب الجرعة ↓</button><button type="button" id="reset">مسح</button></footer></form><div><aside id="instructions" tabindex="-1"><b>النتيجة</b><div id="result" aria-live="polite"></div><div class="tools" id="tools" hidden><button type="button" id="copy">نسخ النتيجة</button><button type="button" id="share">مشاركة / واتساب</button></div><small id="note"></small></aside><details id="history" hidden><summary>آخر الحسابات على هذا الجهاز</summary><ol></ol><button type="button" id="clearHistory">حذف السجل</button></details><section>تُجرى الحسابات على جهازك ولا تُرسل أي بيانات. الجرعات منقولة من Medscape للأطفال؛ أداة مساعدة لم تخضع للتحقق السريري، فراجع الوصفة ووظائف الكلى والحساسية قبل الصرف.</section></div></article></main>
+<!--PWA--><dialog><h2>تثبيت Pharmedex</h2><p id="tip-android">على أندرويد افتح الرابط في Chrome، ثم من القائمة ⋮ اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</p><p id="tip-ios">على آيفون وآيباد افتح الرابط في Safari، ثم اضغط زر «مشاركة» ⎋ واختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة».</p><p id="tip-desktop">على اللابتوب افتح الرابط في Chrome أو Edge، ثم اضغط أيقونة التثبيت في شريط العنوان أو اختر «تثبيت Pharmedex» من القائمة.</p><p>بعد التثبيت افتح التطبيق مرة واحدة مع الإنترنت حتى تظهر علامة ✓ الجاهزية للعمل دون إنترنت.</p><button onclick="this.parentElement.close()">إغلاق</button></dialog><!--/PWA-->
+<script>
+/* Dose table: copied from Medscape pediatric dosing (see src/doses.js and src/SOURCES.md).
+   drug: {id, ar, brand, alias, route:'oral'|'iv', strengths:'mg[/mL]' (default per 5 mL), url, uses:[{ar, en, rows:[row]}]}
+   row: {age:[min,max) years, w:[min,max) kg, kind:'kg' mg/kg/dose | 'kgday' mg/kg/day ÷ n | 'mg' fixed mg | 'mL' fixed mL | 'mLkgday' mL/kg/day ÷ n,
+         dose:[lo,hi], n:doses per day, every:'text', days:'text', max:mg/dose, maxDay:mg/day, phases:[{label,kind,dose,max}], note} */
+const ADULT=99,M=1/12
+// Medscape pediatric dosing, read 2026-12-07 (part A): analgesics, penicillins, macrolide, cephalosporins, antihistamines, cough, others.
+const S712={'200+28.5':2,'400+57':2,'125+31.25':3,'250+62.5':3}
+const AUG_LT3M={age:[0,3*M],kind:'kgday',dose:[30],n:2,strengthsOk:['125+31.25'],note:'أقل من 3 أشهر: استخدم عبوة 125/31.25 mg/5 mL.'}
+const AUG_40={w:[40,999],msg:'وزن 40 kg فأكثر: Medscape يعطي جرعة البالغين بالأقراص (مثل 875/125 mg كل 12 ساعة أو 500/125 mg كل 8 ساعات).'}
+const aug=(d12,d8,extra={})=>({age:[3*M,ADULT],w:[0,40],kind:'kgday',doseByN:{2:[d12],3:[d8]},n:[2,3],nByStrength:S712,note:'كل 12 ساعة مع عبوة 200/28.5 أو 400/57 · كل 8 ساعات مع عبوة 125/31.25 أو 250/62.5.',...extra})
+const A=[
+{id:'Paracetamol',ar:'باراسيتامول',alias:'بنادول ادول فيفادول تايلينول panadol adol tylenol acetaminophen',route:'oral',strengths:'120 160 250 100/1',url:'https://reference.medscape.com/drug/tylenol-acetaminophen-343346',uses:[
+ {ar:'الحرارة والألم',en:'Pain & fever relief',causes:[{ar:'حرارة',days:'حتى 3 أيام · راجع الطبيب إن استمرت الحرارة أو زادت',src:'US OTC Drug Facts (DailyMed)',url:'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8231dd91-e9e6-4350-a485-fa95d65a6d25'},{ar:'ألم',days:'حتى 5 أيام · راجع الطبيب إن استمر الألم أو زاد',src:'US OTC Drug Facts (DailyMed)',url:'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8231dd91-e9e6-4350-a485-fa95d65a6d25'}],rows:[
+  {w:[60,999],kind:'mg',dose:[325,650],n:5,nText:'عند الحاجة، حتى 5 مرات في اليوم',every:'كل 4–6 ساعات',maxDay:3250},
+  {age:[M,ADULT],kind:'kg',dose:[10,15],n:5,nText:'عند الحاجة، حتى 5 مرات في اليوم',every:'كل 4–6 ساعات',max:1000,maxDayKg:75,note:'الحد الأقصى 75 mg/kg في اليوم (4000 mg). احسب كل مصادر الباراسيتامول.'}]}]},
+{id:'Ibuprofen',ar:'إيبوبروفين',alias:'بروفين نوروفين brufen nurofen advil motrin',route:'oral',strengths:'100 200',url:'https://reference.medscape.com/drug/advil-motrin-ibuprofen-343289',uses:[
+ {ar:'الحرارة',en:'Fever',days:'حتى 3 أيام · راجع الطبيب إذا لم تتحسن خلال 24 ساعة',src:'US OTC Drug Facts (DailyMed)',url:'https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=7461e50d-bfa1-4627-b691-089636b979d2',rows:[{age:[0.5,ADULT],kind:'kg',dose:[5,10],n:[4,3],max:400,maxDayKg:40}]},
+ {ar:'الألم',en:'Pain',days:'حتى 3 أيام · راجع الطبيب إن استمر الألم',src:'US OTC Drug Facts (DailyMed)',url:'https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=7461e50d-bfa1-4627-b691-089636b979d2',rows:[{kind:'kg',dose:[4,10],n:[4,3],maxDayKg:40}]},
+ {ar:'التهاب المفاصل الشبابي',en:'Juvenile idiopathic arthritis',days:'علاج طويل بإشراف الطبيب المختص مع متابعة التحاليل',src:'Medscape',rows:[{kind:'kgday',dose:[30,50],n:3,maxDay:2400}]}]},
+{id:'Amoxicillin',ar:'أموكسيسيلين',alias:'اموكسيل فلموكسين amoxil flemoxin',route:'oral',strengths:'125 250 400',url:'https://reference.medscape.com/drug/amoxil-amoxicillin-342473',uses:[
+ {ar:'التهاب الأذن الوسطى الحاد',en:'Acute otitis media',rows:[{age:[2*M,ADULT],kind:'kgday',dose:[80,90],n:2,days:'10 أيام (أقل من سنتين أو أعراض شديدة) · 5–7 أيام (أكبر من سنتين وخفيف/متوسط)'}]},
+ {ar:'التهابات الأنف والأذن والحلق · خفيفة/متوسطة',en:'ENT infections, mild to moderate',info:'التهاب الحلق بالعقديات (S. pyogenes): 10 أيام على الأقل.',rows:[{w:[40,999],kind:'mg',doseByN:{2:[500],3:[250]},n:[2,3],days:'10–14 يومًا'},{age:[0,3*M],kind:'kgday',dose:[30],n:2},{age:[3*M,ADULT],kind:'kgday',doseByN:{2:[25],3:[20]},n:[2,3]}]},
+ {ar:'التهابات الأنف والأذن والحلق · شديدة',en:'ENT infections, severe',rows:[{w:[40,999],kind:'mg',doseByN:{2:[875],3:[500]},n:[2,3],days:'10–14 يومًا'},{age:[0,3*M],kind:'kgday',dose:[30],n:2},{age:[3*M,ADULT],kind:'kgday',doseByN:{2:[45],3:[40]},n:[2,3]}]},
+ {ar:'التهابات الجهاز التنفسي السفلي',en:'Lower respiratory tract infections',rows:[{w:[40,999],kind:'mg',doseByN:{2:[875],3:[500]},n:[2,3],days:'10–14 يومًا'},{age:[0,3*M],kind:'kgday',dose:[30],n:2},{age:[3*M,ADULT],kind:'kgday',doseByN:{2:[45],3:[40]},n:[2,3]}]},
+ {ar:'الالتهاب الرئوي المكتسب (علاج تجريبي)',en:'Community-acquired pneumonia, empiric (off-label)',rows:[{age:[3*M,ADULT],kind:'kgday',dose:[90],n:2,maxDay:4000,days:'10 أيام'}]}]},
+{id:'Amoxiclav',ar:'أموكسيسيلين مع كلافولانات',brand:'Augmentin',alias:'اوجمنتين اوغمنتين augmentin',combo:true,route:'oral',strengths:'125+31.25 250+62.5 200+28.5 400+57 600+42.9',url:'https://reference.medscape.com/drug/augmentin-amoxicillin-clavulanate-342474',uses:[
+ {ar:'التهاب الأذن الوسطى الحاد',en:'Acute otitis media',info:'كل 12 ساعة هو المفضل (إسهال أقل).',rows:[AUG_40,AUG_LT3M,aug(45,40)]},
+ {ar:'التهاب الأذن الوسطى المتكرر أو المستمر · ES-600',en:'Recurrent/persistent AOM (ES-600)',info:'من 3 أشهر إلى سنتين (أو 2–12 سنة في الحضانة) ووزن 8–40 kg.',rows:[{age:[3*M,13],w:[8,40],kind:'kgday',dose:[90],n:2,days:'10 أيام',strengthsOk:['600+42.9']}]},
+ {ar:'التهاب الجيوب الأنفية الحاد',en:'Acute sinusitis',rows:[AUG_40,AUG_LT3M,aug(45,40)]},
+ {ar:'التهاب الجيوب الأنفية الحاد · ES-600',en:'Acute sinusitis (ES-600)',rows:[{age:[3*M,13],w:[8,40],kind:'kgday',dose:[90],n:2,days:'10 أيام',strengthsOk:['600+42.9']}]},
+ {ar:'التهابات الجهاز التنفسي السفلي',en:'Lower respiratory tract infections',rows:[AUG_40,AUG_LT3M,aug(45,40)]},
+ {ar:'التهابات الجلد · أقل شدة',en:'Skin infections, less severe',rows:[AUG_40,AUG_LT3M,aug(25,20)]},
+ {ar:'التهابات الجلد · شديدة',en:'Skin infections, severe',rows:[AUG_40,AUG_LT3M,aug(45,40)]},
+ {ar:'التهاب المسالك البولية · أقل شدة',en:'UTI, less severe',rows:[AUG_40,AUG_LT3M,aug(25,20)]},
+ {ar:'التهاب المسالك البولية · شديد',en:'UTI, severe',rows:[AUG_40,AUG_LT3M,aug(45,40)]},
+ {ar:'عضة حيوان',en:'Animal bite wounds (off-label)',rows:[AUG_40,{age:[3*M,ADULT],w:[0,40],kind:'kgday',dose:[45],n:2,days:'3–7 أيام',strengthsOk:['200+28.5','400+57']}]}]},
+{id:'Azithromycin',ar:'أزيثروميسين',brand:'Zomax',alias:'زومكس زوماكس زماكس زيثروماكس zithromax',route:'oral',strengths:'100 200',url:'https://reference.medscape.com/drug/zithromax-zmax-azithromycin-342523',uses:[
+ {ar:'التهاب البلعوم واللوزتين',en:'Pharyngitis/tonsillitis',info:'بديل عند عدم إمكانية العلاج الأول (مثل حساسية البنسلين).',rows:[{age:[2,ADULT],kind:'kg',dose:[12],n:1,max:500,days:'5 أيام'}]},
+ {ar:'التهاب الأذن الوسطى · 3 أيام',en:'Acute otitis media (3-day)',rows:[{age:[0.5,ADULT],kind:'kg',dose:[10],n:1,days:'3 أيام'}]},
+ {ar:'التهاب الأذن الوسطى · 5 أيام',en:'Acute otitis media (5-day)',rows:[{age:[0.5,ADULT],n:1,days:'5 أيام',phases:[{label:'اليوم الأول',kind:'kg',dose:[10]},{label:'الأيام 2–5',kind:'kg',dose:[5]}]}]},
+ {ar:'التهاب الأذن الوسطى · جرعة واحدة',en:'Acute otitis media (single dose)',rows:[{age:[0.5,ADULT],kind:'kg',dose:[30],n:1,nText:'جرعة واحدة فقط',every:'مرة واحدة',days:'جرعة واحدة'}]},
+ {ar:'الالتهاب الرئوي المكتسب',en:'Community-acquired pneumonia',rows:[{age:[0.5,ADULT],n:1,days:'5 أيام',phases:[{label:'اليوم الأول',kind:'kg',dose:[10]},{label:'الأيام 2–5',kind:'kg',dose:[5]}]}]},
+ {ar:'التهاب الجيوب الأنفية الحاد',en:'Acute bacterial sinusitis',rows:[{age:[0.5,ADULT],kind:'kg',dose:[10],n:1,days:'3 أيام'}]},
+ {ar:'مرض خدش القطة',en:'Cat scratch disease (off-label)',rows:[{n:1,days:'5 أيام',phases:[{label:'اليوم الأول',kind:'kg',dose:[10],max:500},{label:'الأيام 2–5',kind:'kg',dose:[5],max:250}]}]}]},
+{id:'Cefaclor',ar:'سيفاكلور',alias:'سيكلور ceclor',route:'oral',strengths:'125 250',url:'https://reference.medscape.com/drug/ceclor-raniclor-cefaclor-342494',uses:[
+ {ar:'التهاب الأذن الوسطى',en:'Otitis media',rows:[{age:[M,ADULT],kind:'kgday',dose:[20,40],n:[3,2],maxDay:1000}]},
+ {ar:'التهاب البلعوم واللوزتين',en:'Pharyngitis and tonsillitis',rows:[{age:[M,ADULT],kind:'kgday',dose:[20,40],n:[3,2],maxDay:1000,days:'10 أيام على الأقل للعقديات'}]},
+ {ar:'التهابات الجهاز التنفسي السفلي',en:'Lower respiratory tract infections',rows:[{age:[M,ADULT],kind:'kgday',dose:[20,40],n:3,maxDay:1000}]},
+ {ar:'التهابات الجلد غير المعقدة',en:'Uncomplicated skin infections',rows:[{age:[M,ADULT],kind:'kgday',dose:[20,40],n:3,maxDay:1000}]}]},
+{id:'Cefadroxil',ar:'سيفادروكسيل',alias:'دوريسيف duricef',route:'oral',strengths:'125 250',url:'https://reference.medscape.com/drug/duricef-ultracef-cefadroxil-342489',uses:[
+ {ar:'التهاب البلعوم العقدي',en:'Streptococcal pharyngitis',rows:[{kind:'kg',dose:[30],n:1,max:1000,days:'10 أيام'}]},
+ {ar:'الالتهابات الحساسة (عامة)',en:'Susceptible infections',rows:[{kind:'kgday',dose:[30],n:2}]}]},
+{id:'Cetirizine',ar:'سيتريزين',alias:'زيرتك zyrtec',route:'oral',strengths:'5',url:'https://reference.medscape.com/drug/quzyttir-zyrtec-cetirizine-343384',uses:[
+ {ar:'حساسية الأنف',en:'Allergic rhinitis',days:'طوال فترة التعرض للمسبب (مثل موسم الحساسية) · راجع بعد 2–4 أسابيع إن استمرت الأعراض',src:'NICE CKS Allergic rhinitis 2024',url:'https://cks.nice.org.uk/topics/allergic-rhinitis/',rows:[{age:[2,6],kind:'mg',dose:[2.5],n:1,note:'يمكن زيادتها إلى 5 mg مرة يوميًا أو 2.5 mg مرتين يوميًا (حد أقصى 5 mg في اليوم).'},{age:[6,ADULT],kind:'mg',dose:[5,10],n:1,maxDay:10}]}]},
+{id:'Chlorpheniramine',ar:'كلورفينيرامين',alias:'هيستوب piriton',route:'oral',strengths:'2',url:'https://reference.medscape.com/drug/chlortrimeton-chlorpheniramine-343386',uses:[
+ {ar:'حساسية الأنف',en:'Allergic rhinitis',days:'طوال فترة التعرض للمسبب (مثل موسم الحساسية) · راجع بعد 2–4 أسابيع إن استمرت الأعراض',src:'NICE CKS Allergic rhinitis 2024',url:'https://cks.nice.org.uk/topics/allergic-rhinitis/',info:'Medscape لا يعطي جرعة لأقل من 6 سنوات.',rows:[{age:[6,13],kind:'mg',dose:[2],n:6,nText:'حتى 6 مرات في اليوم',every:'كل 4–6 ساعات',maxDay:12},{age:[13,ADULT],kind:'mg',dose:[4],n:6,nText:'حتى 6 مرات في اليوم',every:'كل 4–6 ساعات',maxDay:24}]}]},
+{id:'Desloratadine',ar:'ديسلوراتادين',alias:'ايريوس aerius clarinex',route:'oral',strengths:'0.5/1',url:'https://reference.medscape.com/drug/clarinex-reditabs-desloratadine-343396',uses:[
+ {ar:'حساسية الأنف والشرى (أرتيكاريا)',en:'Allergic rhinitis, chronic idiopathic urticaria',causes:[{ar:'حساسية الأنف',days:'طوال فترة التعرض للمسبب (مثل موسم الحساسية) · راجع بعد 2–4 أسابيع إن استمرت الأعراض',src:'NICE CKS Allergic rhinitis 2024',url:'https://cks.nice.org.uk/topics/allergic-rhinitis/'},{ar:'الشرى (أرتيكاريا)',days:'حتى 6 أسابيع (الشرى الحاد)',src:'NICE CKS Urticaria 2026',url:'https://cks.nice.org.uk/topics/urticaria/management/managing-urticaria/'}],rows:[{age:[0.5,1],kind:'mg',dose:[1],n:1},{age:[1,6],kind:'mg',dose:[1.25],n:1},{age:[6,12],kind:'mg',dose:[2.5],n:1},{age:[12,ADULT],kind:'mg',dose:[5],n:1}]}]},
+{id:'Loratadine',ar:'لوراتادين',alias:'كلاريتين claritin',route:'oral',strengths:'5',url:'https://reference.medscape.com/drug/claritin-reditabs-loratadine-343397',uses:[
+ {ar:'حساسية الأنف',en:'Allergic rhinitis',days:'طوال فترة التعرض للمسبب (مثل موسم الحساسية) · راجع بعد 2–4 أسابيع إن استمرت الأعراض',src:'NICE CKS Allergic rhinitis 2024',url:'https://cks.nice.org.uk/topics/allergic-rhinitis/',info:'قصور الكلى أو الكبد: الجرعة نفسها يومًا بعد يوم.',rows:[{age:[2,6],kind:'mg',dose:[5],n:1},{age:[6,ADULT],kind:'mg',dose:[10],n:1,maxDay:10}]},
+ {ar:'الشرى (أرتيكاريا)',en:'Urticaria',days:'حتى 6 أسابيع (الشرى الحاد)',src:'NICE CKS Urticaria 2026',url:'https://cks.nice.org.uk/topics/urticaria/management/managing-urticaria/',rows:[{age:[6,ADULT],kind:'mg',dose:[10],n:1}]}]},
+{id:'Hydroxyzine',ar:'هيدروكسيزين',alias:'اتاراكس atarax',route:'oral',strengths:'10',url:'https://reference.medscape.com/drug/atarax-vistaril-hydroxyzine-343395',uses:[
+ {ar:'الحكة (شرى، التهاب جلد تماسي)',en:'Pruritus',days:'حسب الأعراض (لا حد في النشرة)',src:'FDA label (DailyMed)',url:'https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=5dea636d-dee6-47d4-b83c-b9f0c0b1b6ca',rows:[{age:[0,6],kind:'mgday',dose:[50],n:4},{age:[6,ADULT],kind:'mgday',dose:[50,100],n:4}]},
+ {ar:'القلق',en:'Anxiety',days:'حتى 4 أشهر ثم إعادة تقييم من الطبيب',src:'FDA label (DailyMed)',url:'https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=5dea636d-dee6-47d4-b83c-b9f0c0b1b6ca',rows:[{age:[0,6],kind:'mgday',dose:[50],n:4},{age:[6,ADULT],kind:'mgday',dose:[50,100],n:4}]},
+ {ar:'التهدئة قبل العمليات',en:'Preoperative sedation',rows:[{kind:'kg',dose:[0.6],n:1,nText:'جرعة واحدة قبل العملية',every:'مرة واحدة',days:'جرعة واحدة'}]}]},
+{id:'Dextromethorphan',ar:'ديكستروميثورفان',alias:'توسيلار سعال',route:'oral',strengths:'15',url:'https://reference.medscape.com/drug/balminil-dm-benylin-dm-dextromethorphan-343401',uses:[
+ {ar:'السعال (شراب)',en:'Cough, liquid',days:'حتى 7 أيام · راجع الطبيب إن استمر السعال أو صاحبته حرارة أو طفح',src:'US OTC Drug Facts (DailyMed)',url:'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=15950273-14c9-4a0b-bbb4-683048add722',info:'أقل من 4 سنوات: لا جرعة في Medscape (بوصفة فقط).',rows:[{age:[4,6],kind:'mg',dose:[7.5],n:[4,3],maxDay:30},{age:[6,12],kind:'mg',dose:[15],n:[4,3],maxDay:60},{age:[12,ADULT],kind:'mg',dose:[30],n:[4,3],maxDay:120}]}]},
+{id:'Guaifenesin',ar:'غوايفينيسين',alias:'موكسين mucinex',route:'oral',strengths:'100',url:'https://reference.medscape.com/drug/mucinex-organidin-nr-guaifenesin-343403',uses:[
+ {ar:'السعال مع البلغم',en:'Cough',days:'حتى 7 أيام · راجع الطبيب إن استمر السعال أو صاحبته حرارة أو طفح',src:'US OTC Drug Facts (DailyMed)',url:'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=15950273-14c9-4a0b-bbb4-683048add722',rows:[{age:[0.5,2],kind:'mg',dose:[25,50],n:6,nText:'حتى 6 مرات في اليوم',every:'كل 4 ساعات',maxDay:300},{age:[2,6],kind:'mg',dose:[50,100],n:6,nText:'حتى 6 مرات في اليوم',every:'كل 4 ساعات',maxDay:600},{age:[6,12],kind:'mg',dose:[100,200],n:6,nText:'حتى 6 مرات في اليوم',every:'كل 4 ساعات',maxDay:1200},{age:[12,ADULT],kind:'mg',dose:[100,400],n:6,nText:'حتى 6 مرات في اليوم',every:'كل 4 ساعات',maxDay:2400}]}]},
+{id:'Metronidazole',ar:'ميترونيدازول',alias:'فلاجيل flagyl',route:'oral',strengths:'125 200',url:'https://reference.medscape.com/drug/flagyl-metronidazole-342566',uses:[
+ {ar:'الأميبا (الزحار الأميبي)',en:'Amebiasis',rows:[{kind:'kgday',dose:[35,50],n:3,max:750,maxDay:2250,days:'10 أيام'}]},
+ {ar:'الجيارديا',en:'Giardiasis (off-label)',rows:[{kind:'kgday',dose:[15],n:3,days:'5 أيام'}]},
+ {ar:'التهابات اللاهوائيات',en:'Anaerobic bacterial infections (off-label)',rows:[{kind:'kgday',dose:[30],n:4,maxDay:4000}]},
+ {ar:'التهاب القولون بالمطثية العسيرة (C. difficile)',en:'C. difficile colitis (off-label)',rows:[{kind:'kgday',dose:[30],n:4,days:'7–10 أيام'}]},
+ {ar:'جرثومة المعدة (مع أموكسيسيلين وبزموت)',en:'H. pylori (off-label)',rows:[{kind:'kgday',dose:[15,20],n:2,days:'4 أسابيع'}]}]},
+{id:'Clindamycin',ar:'كلينداميسين',alias:'دالاسين dalacin cleocin',route:'oral',strengths:'75',url:'https://reference.medscape.com/drug/cleocin-clindamycin-342558',uses:[
+ {ar:'التهابات بكتيرية خطيرة',en:'Serious infections',info:'أقل جرعة 37.5 mg كل 8 ساعات.',rows:[{kind:'kgday',dose:[8,12],n:[3,4]}]},
+ {ar:'التهابات شديدة',en:'Severe infections',rows:[{kind:'kgday',dose:[13,16],n:[3,4]}]},
+ {ar:'التهابات أشد',en:'More severe infections',rows:[{kind:'kgday',dose:[17,25],n:[3,4]}]}]},
+{id:'Prednisolone',ar:'بريدنيزولون',alias:'بريدنيزولون ديلتاكورتريل',route:'oral',strengths:'15 5',url:'https://reference.medscape.com/drug/pediapred-orapred-prednisolone-342745',uses:[
+ {ar:'نوبة الربو الحادة',en:'Acute asthma',rows:[{kind:'kgday',dose:[1,2],n:[1,2],days:'3–5 أيام'}]},
+ {ar:'الالتهاب (عام)',en:'Inflammation',rows:[{kind:'kgday',dose:[0.1,2],n:[1,2,3,4],maxDay:80}]},
+ {ar:'المتلازمة الكلوية · أول 4 أسابيع',en:'Nephrotic syndrome, first 4 weeks',rows:[{kind:'kgday',dose:[2],n:3,maxDay:80,days:'حتى خلو البول من البروتين 3 أيام متتالية، وبحد أقصى 28 يومًا'}]}]},
+{id:'Fluconazole',ar:'فلوكونازول',alias:'ديفلوكان diflucan',route:'oral',strengths:'10/1 40/1',url:'https://reference.medscape.com/drug/diflucan-fluconazole-342587',uses:[
+ {ar:'فطريات الفم (السلاق)',en:'Oropharyngeal candidiasis',rows:[{n:1,maxDay:600,days:'أسبوعان على الأقل',phases:[{label:'اليوم الأول',kind:'kg',dose:[6]},{label:'من اليوم الثاني',kind:'kg',dose:[3]}]}]},
+ {ar:'فطريات المريء',en:'Esophageal candidiasis',rows:[{n:1,days:'3 أسابيع على الأقل، وأسبوعان بعد زوال الأعراض',phases:[{label:'اليوم الأول',kind:'kg',dose:[6]},{label:'من اليوم الثاني',kind:'kg',dose:[3]}],note:'يمكن رفعها حتى 12 mg/kg/day حسب الاستجابة.'}]},
+ {ar:'الالتهاب الفطري الجهازي',en:'Systemic Candida infections',info:'Medscape يذكر الجرعة اليومية فقط دون عدد المرات.',rows:[{kind:'kgday',dose:[6,12],n:1,maxDay:600}]}]},
+{id:'Levetiracetam',ar:'ليفيتيراسيتام',alias:'كيبرا keppra',route:'oral',strengths:'100/1',url:'https://reference.medscape.com/drug/keppra-spritam-levetiracetam-343013',uses:[
+ {ar:'نوبات الصرع الجزئية · جرعة البداية',en:'Partial onset seizures (starting dose)',rows:[
+  {age:[17,ADULT],kind:'mg',dose:[500],n:2,days:'علاج مستمر',note:'تُزاد 500 mg للجرعة كل أسبوعين حتى 1500 mg كل 12 ساعة.'},
+  {age:[M,0.5],kind:'kg',dose:[7],n:2,days:'علاج مستمر',note:'تُزاد 7 mg/kg للجرعة كل أسبوعين حتى 21 mg/kg كل 12 ساعة.'},
+  {age:[0.5,4],kind:'kg',dose:[10],n:2,days:'علاج مستمر',note:'تُزاد 10 mg/kg للجرعة كل أسبوعين حتى 25 mg/kg كل 12 ساعة.'},
+  {age:[4,17],kind:'kg',dose:[10],n:2,days:'علاج مستمر',note:'تُزاد 10 mg/kg للجرعة كل أسبوعين حتى 30 mg/kg كل 12 ساعة.'}]}]},
+{id:'Oseltamivir',ar:'أوسيلتاميفير',alias:'تاميفلو tamiflu',route:'oral',strengths:'6/1',url:'https://reference.medscape.com/drug/tamiflu-oseltamivir-342618',uses:[
+ {ar:'علاج الإنفلونزا',en:'Influenza A and B treatment',info:'ابدأ خلال 48 ساعة من الأعراض.',rows:[{age:[13,ADULT],kind:'mg',dose:[75],n:2,days:'5 أيام'},{age:[0.04,1],kind:'kg',dose:[3],n:2,days:'5 أيام'},{age:[1,13],w:[0,15],kind:'mg',dose:[30],n:2,days:'5 أيام'},{age:[1,13],w:[15,23],kind:'mg',dose:[45],n:2,days:'5 أيام'},{age:[1,13],w:[23,40],kind:'mg',dose:[60],n:2,days:'5 أيام'},{age:[1,13],w:[40,999],kind:'mg',dose:[75],n:2,days:'5 أيام'}]},
+ {ar:'الوقاية من الإنفلونزا',en:'Influenza A and B prophylaxis',info:'ابدأ خلال 48 ساعة من المخالطة.',rows:[{age:[13,ADULT],kind:'mg',dose:[75],n:1,days:'10 أيام على الأقل'},{age:[1,13],w:[0,15],kind:'mg',dose:[30],n:1,days:'10 أيام'},{age:[1,13],w:[15,23],kind:'mg',dose:[45],n:1,days:'10 أيام'},{age:[1,13],w:[23,40],kind:'mg',dose:[60],n:1,days:'10 أيام'},{age:[1,13],w:[40,999],kind:'mg',dose:[75],n:1,days:'10 أيام'}]}]},
+{id:'Erythromycin',ar:'إريثروميسين إيثيل سكسينات',alias:'اريثرومايسين ees eryped',route:'oral',strengths:'200 400',url:'https://reference.medscape.com/drug/ees-eryped-erythromycin-ethylsuccinate-999596',uses:[
+ {ar:'التهابات خفيفة إلى متوسطة',en:'Mild-to-moderate infections',rows:[{kind:'kgday',dose:[30,50],n:[4,3,2]}]},
+ {ar:'التهابات شديدة',en:'Severe infection',rows:[{kind:'kgday',dose:[60,100],n:[4,3,2]}]}]}
+]
+
+// Medscape pediatric dosing, read 2026-12-07. Ages in years [from, up to but not including). Weights in kg.
+// Cephalosporins (oral), clarithromycin, GI drugs, salbutamol, IV antibiotics.
+
+const B=[
+{id:'Cefdinir',ar:'سيفدينير',alias:'اومنيسيف omnicef',route:'oral',strengths:'125 250',url:'https://reference.medscape.com/drug/cefdinir-342502',uses:[
+ {ar:'التهاب الأذن الوسطى · مرتين يوميًا',en:'Acute bacterial otitis media',rows:[{age:[13,ADULT],kind:'mg',dose:[300],n:2,days:'5–10 أيام'},{w:[43.001,999],kind:'mg',dose:[300],n:2,days:'5–10 أيام'},{age:[0.5,13],kind:'kg',dose:[7],n:2,days:'5–10 أيام'}]},
+ {ar:'التهاب الأذن الوسطى · مرة يوميًا',en:'Acute bacterial otitis media',rows:[{age:[0.5,13],kind:'kg',dose:[14],n:1,days:'10 أيام'}]},
+ {ar:'التهاب البلعوم واللوزتين · مرتين يوميًا',en:'Pharyngitis/tonsillitis',rows:[{age:[13,ADULT],kind:'mg',dose:[300],n:2,days:'5–10 أيام'},{w:[43.001,999],kind:'mg',dose:[300],n:2,days:'5–10 أيام'},{age:[0.5,13],kind:'kg',dose:[7],n:2,days:'5–10 أيام'}]},
+ {ar:'التهاب البلعوم واللوزتين · مرة يوميًا',en:'Pharyngitis/tonsillitis',rows:[{age:[13,ADULT],kind:'mg',dose:[600],n:1,days:'10 أيام'},{w:[43.001,999],kind:'mg',dose:[600],n:1,days:'10 أيام'},{age:[0.5,13],kind:'kg',dose:[14],n:1,days:'10 أيام'}]},
+ {ar:'التهاب الجيوب الأنفية الحاد',en:'Acute maxillary sinusitis',rows:[{age:[13,ADULT],kind:'mg',dose:[300],n:2,days:'10 أيام'},{w:[43.001,999],kind:'mg',dose:[300],n:2,days:'10 أيام'},{age:[0.5,13],kind:'kg',dose:[7],n:2,days:'10 أيام'}]},
+ {ar:'التهابات الجلد غير المعقدة',en:'Uncomplicated skin infections',rows:[{age:[13,ADULT],kind:'mg',dose:[300],n:2,days:'10 أيام'},{w:[43.001,999],kind:'mg',dose:[300],n:2,days:'10 أيام'},{age:[0.5,13],kind:'kg',dose:[7],n:2,days:'10 أيام'}]}]},
+{id:'Cefixime',ar:'سيفيكسيم',alias:'سوبراكس suprax',route:'oral',strengths:'100 200',url:'https://reference.medscape.com/drug/suprax-cefixime-342503',uses:[
+ {ar:'التهاب الأذن الوسطى',en:'Otitis media',info:'استخدم الشراب أو الأقراص القابلة للمضغ وليس الكبسولات.',rows:[{age:[13,ADULT],kind:'mgday',dose:[400],n:[1,2]},{w:[45.001,999],kind:'mgday',dose:[400],n:[1,2]},{age:[0.5,13],kind:'kgday',dose:[8],n:[1,2]}]},
+ {ar:'التهاب البلعوم واللوزتين',en:'Pharyngitis/tonsillitis',rows:[{age:[13,ADULT],kind:'mgday',dose:[400],n:[1,2],days:'10 أيام على الأقل'},{w:[45.001,999],kind:'mgday',dose:[400],n:[1,2],days:'10 أيام على الأقل'},{age:[0.5,13],kind:'kgday',dose:[8],n:[1,2],days:'10 أيام على الأقل'}]},
+ {ar:'التهاب المسالك البولية غير المعقد',en:'Uncomplicated UTI',rows:[{age:[13,ADULT],kind:'mgday',dose:[400],n:[1,2]},{w:[45.001,999],kind:'mgday',dose:[400],n:[1,2]},{age:[0.5,13],kind:'kgday',dose:[8],n:[1,2]}]},
+ {ar:'التهاب القصبات الحاد',en:'Acute bronchitis',rows:[{age:[13,ADULT],kind:'mgday',dose:[400],n:[1,2]},{w:[45.001,999],kind:'mgday',dose:[400],n:[1,2]},{age:[0.5,13],kind:'kgday',dose:[8],n:[1,2]}]},
+ {ar:'حمى التيفوئيد (خارج النشرة · WHO)',en:'Typhoid fever (off-label)',rows:[{kind:'kgday',dose:[15,20],n:2,days:'7–14 يومًا',max:200}]}]},
+{id:'Cefpodoxime',ar:'سيفبودوكسيم',alias:'اوريلوكس orelox vantin',route:'oral',strengths:'50 100',url:'https://reference.medscape.com/drug/vantin-cefpodoxime-342498',uses:[
+ {ar:'التهاب الأذن الوسطى الحاد',en:'Acute otitis media',rows:[{age:[13,ADULT],kind:'mg',dose:[200],n:2,days:'5 أيام'},{age:[2*M,13],kind:'kg',dose:[5],n:2,max:200,days:'5 أيام'}]},
+ {ar:'التهاب الجيوب الأنفية الحاد',en:'Acute maxillary sinusitis',rows:[{age:[13,ADULT],kind:'mg',dose:[200],n:2,days:'10 أيام'},{age:[2*M,13],kind:'kg',dose:[5],n:2,max:200,days:'10 أيام'}]},
+ {ar:'التهاب البلعوم واللوزتين',en:'Pharyngitis/tonsillitis',rows:[{age:[13,ADULT],kind:'mg',dose:[100],n:2,days:'5–10 أيام'},{age:[2*M,13],kind:'kg',dose:[5],n:2,max:100,days:'5–10 أيام'}]}]},
+{id:'Cefprozil',ar:'سيفبروزيل',alias:'سيفزيل cefzil',route:'oral',strengths:'125 250',url:'https://reference.medscape.com/drug/cefzil-cefprozil-342499',uses:[
+ {ar:'التهاب الأذن الوسطى الحاد',en:'Acute otitis media',rows:[{age:[0.5,13],kind:'kgday',dose:[30],n:2,days:'10 أيام'}]},
+ {ar:'التهاب الجيوب الأنفية الحاد',en:'Acute sinusitis',rows:[{age:[0.5,13],kind:'kgday',dose:[15,30],n:2,days:'10 أيام'}]},
+ {ar:'التهاب البلعوم واللوزتين',en:'Pharyngitis & tonsillitis',rows:[{age:[2,13],kind:'kgday',dose:[15],n:2,days:'10 أيام'}]},
+ {ar:'التهابات الجلد',en:'Skin infections',rows:[{age:[2,13],kind:'kg',dose:[20],n:1,days:'10 أيام'}]}]},
+{id:'Cefuroxime',ar:'سيفوروكسيم',alias:'زينات zinnat ceftin',route:'oral',strengths:'125 250',url:'https://reference.medscape.com/drug/ceftin-zinacef-cefuroxime-342500',uses:[
+ {ar:'التهاب الأذن الوسطى الحاد',en:'Acute otitis media',rows:[{age:[3*M,13],kind:'kgday',dose:[30],n:2,maxDay:1000,days:'10 أيام'}]},
+ {ar:'التهاب الجيوب الأنفية الحاد',en:'Acute bacterial maxillary sinusitis',rows:[{age:[3*M,13],kind:'kgday',dose:[30],n:2,maxDay:1000,days:'10 أيام'}]},
+ {ar:'القوباء (إمبيتيغو)',en:'Impetigo',rows:[{age:[3*M,13],kind:'kgday',dose:[30],n:2,maxDay:1000,days:'10 أيام'}]},
+ {ar:'التهاب البلعوم واللوزتين',en:'Pharyngitis/tonsillitis',rows:[{age:[3*M,13],kind:'kgday',dose:[20],n:2,maxDay:500,days:'10 أيام'}]}]},
+{id:'Cephalexin',ar:'سيفالكسين',alias:'كيفلكس keflex',route:'oral',strengths:'125 250',url:'https://reference.medscape.com/drug/keflex-cephalexin-342490',uses:[
+ {ar:'التهابات الجهاز التنفسي',en:'Respiratory tract infections',rows:[{age:[1,15],kind:'kgday',dose:[25,50],n:[4,3],days:'7–14 يومًا',note:'الالتهاب الشديد: 50–100 mg/kg/day.'}]},
+ {ar:'التهاب الأذن الوسطى',en:'Otitis media',rows:[{age:[1,15],kind:'kgday',dose:[75,100],n:[4,3],days:'7–14 يومًا'}]},
+ {ar:'التهابات الجلد',en:'Skin and skin structure infections',rows:[{age:[1,15],kind:'kgday',dose:[25,50],n:[4,3],days:'7–14 يومًا',note:'الالتهاب الشديد: 50–100 mg/kg/day.'}]},
+ {ar:'التهاب المسالك البولية',en:'Genitourinary tract infections',rows:[{age:[1,15],kind:'kgday',dose:[25,50],n:[4,3],days:'7–14 يومًا',note:'الالتهاب الشديد: 50–100 mg/kg/day.'}]},
+ {ar:'التهابات العظام',en:'Bone infections',rows:[{age:[1,15],kind:'kgday',dose:[25,50],n:[4,3],days:'7–14 يومًا',note:'الالتهاب الشديد: 50–100 mg/kg/day.'}]},
+ {ar:'القوباء (إمبيتيغو)',en:'Impetigo (off-label)',rows:[{age:[1,ADULT],kind:'kgday',dose:[25,50],n:[4,3],max:500,days:'5–7 أيام'}]}]},
+{id:'Clarithromycin',ar:'كلاريثروميسين',alias:'كلاسيد klacid biaxin',route:'oral',strengths:'125 250',url:'https://reference.medscape.com/drug/clarithromycin-342524',uses:[
+ {ar:'التهاب البلعوم العقدي',en:'Streptococcal pharyngitis',rows:[{age:[0.5,ADULT],kind:'kg',dose:[7.5],n:2,max:250,days:'10 أيام'}]},
+ {ar:'الالتهاب الرئوي المكتسب',en:'Community-acquired pneumonia',rows:[{age:[3*M,ADULT],kind:'kgday',dose:[15],n:2,max:500,days:'10 أيام'}]},
+ {ar:'التهاب الأذن الوسطى',en:'Otitis media',info:'Medscape: لا يُنصح به روتينيًا بسبب المقاومة.',rows:[{age:[0.5,ADULT],kind:'kgday',dose:[15],n:2,max:500,days:'10 أيام'}]},
+ {ar:'التهاب الجيوب الأنفية',en:'Sinusitis',rows:[{age:[0.5,ADULT],kind:'kgday',dose:[15],n:2,max:500,days:'10 أيام'}]},
+ {ar:'التهاب القصبات',en:'Bronchitis',rows:[{age:[0.5,ADULT],kind:'kgday',dose:[15],n:2,max:500,days:'10 أيام'}]},
+ {ar:'التهابات الجلد',en:'Skin infections',rows:[{age:[0.5,ADULT],kind:'kgday',dose:[15],n:2,max:250,days:'10 أيام'}]},
+ {ar:'السعال الديكي (علاج أو وقاية)',en:'Pertussis (off-label)',rows:[{age:[M,ADULT],kind:'kg',dose:[7.5],n:2,days:'7 أيام'}]}]},
+{id:'Metoclopramide',ar:'ميتوكلوبراميد',alias:'بريمبران plasil primperan reglan',route:'oral',strengths:'5',url:'https://reference.medscape.com/drug/reglan-metozolv-odt-metoclopramide-342051',uses:[
+ {ar:'الارتجاع المريئي عند الرضع (خارج النشرة)',en:'GERD, infant (off-label)',days:'حتى 5 أيام (EMA) · ممنوع تحت سنة في أوروبا، وFDA لا ينصح به للأطفال',src:'EMA 2013 · FDA label',url:'https://www.ema.europa.eu/en/medicines/human/referrals/metoclopramide-containing-medicines',info:'قبل الوجبات بـ30 دقيقة وعند النوم. الحد اليومي 0.3–0.75 mg/kg/day.',rows:[{age:[M,1],kind:'kg',dose:[0.1],n:[4,3]}]},
+ {ar:'خزل المعدة السكري (خارج النشرة)',en:'Diabetic gastroparesis (off-label)',days:'لا يتجاوز 12 أسبوعًا (تحذير FDA) · حتى 5 أيام حسب EMA',src:'FDA label · EMA 2013',url:'https://www.ema.europa.eu/en/medicines/human/referrals/metoclopramide-containing-medicines',rows:[{age:[6,ADULT],kind:'kgday',dose:[0.5],n:3}]}]},
+{id:'Ondansetron',ar:'أوندانسيترون',alias:'زوفران zofran',route:'oral',strengths:'4',url:'https://reference.medscape.com/drug/zofran-zuplenz-ondansetron-342052',uses:[
+ {ar:'التهاب المعدة والأمعاء مع قيء شديد',en:'Acute gastroenteritis (off-label)',info:'جرعة واحدة فقط للقيء الشديد. Medscape (CDC): لا يُنصح به روتينيًا.',rows:[{w:[8,15.001],kind:'mg',dose:[2],n:1,nText:'جرعة واحدة فقط',every:'مرة واحدة',days:'جرعة واحدة'},{w:[15.001,30.001],kind:'mg',dose:[4],n:1,nText:'جرعة واحدة فقط',every:'مرة واحدة',days:'جرعة واحدة'},{w:[30.001,999],kind:'mg',dose:[8],n:1,nText:'جرعة واحدة فقط',every:'مرة واحدة',days:'جرعة واحدة'}]},
+ {ar:'الوقاية من قيء العلاج الكيميائي',en:'Chemotherapy-induced nausea & vomiting',rows:[{age:[4,13],kind:'mg',dose:[4],n:3,every:'قبل الكيماوي بـ30 دقيقة، ثم بعد 4 و8 ساعات، ثم كل 8 ساعات',days:'1–2 يوم بعد الكيماوي'},{age:[13,ADULT],kind:'mg',dose:[8],n:2,every:'قبل الكيماوي بـ30 دقيقة ثم كل 12 ساعة',days:'1–2 يوم بعد الكيماوي'}]}]},
+{id:'Famotidine',ar:'فاموتيدين',alias:'بيبسيد pepcid',route:'oral',strengths:'40',url:'https://reference.medscape.com/drug/pepcid-ac-zantac-360-famotidine-341989',uses:[
+ {ar:'الارتجاع المريئي (GERD)',en:'Gastroesophageal reflux disease',rows:[{age:[3*M,1],kind:'kg',dose:[0.5],n:2,maxDay:40,days:'حتى 8 أسابيع',note:'يمكن زيادتها إلى 1 mg/kg مرتين يوميًا.'},{age:[1,18],kind:'kg',dose:[0.5],n:2,max:40,days:'6–12 أسبوعًا'}]},
+ {ar:'قرحة المعدة',en:'Peptic ulcer',rows:[{age:[1,18],kind:'kg',dose:[0.5],n:1,every:'عند النوم',maxDay:40,days:'حتى 8 أسابيع',note:'يمكن زيادتها إلى 1 mg/kg عند النوم أو 0.5 mg/kg مرتين يوميًا.'}]}]},
+{id:'Lactulose',ar:'لاكتولوز',alias:'دوفالاك duphalac',route:'oral',strengths:'',url:'https://reference.medscape.com/drug/enulose-kristalose-lactulose-342016',uses:[
+ {ar:'الإمساك',en:'Constipation',days:'شهران على الأقل؛ لا يُوقف إلا بعد شهر كامل دون أعراض، ثم يُخفَّض تدريجيًا',src:'ESPGHAN/NASPGHAN 2014',url:'https://naspghan.org/files/documents/pdfs/training/curriculum-resources/common-outpatient/Tabbers_Recommendations_on_Constipation_JPGN_2014_Common_Outpatient_NASPGHAN_Guidelines.pdf',info:'Medscape: 1–3 mL/kg/day مقسّمة على جرعات (محلول 10 g/15 mL). الحد الأقصى 60 mL في اليوم.',rows:[{kind:'mLkgday',dose:[1,3],n:[2,1,3],maxDay:60}]}]},
+{id:'Simethicone',ar:'سيميثيكون',alias:'ديسفلاتيل disflatyl mylicon',route:'oral',strengths:'40/0.6',url:'https://reference.medscape.com/drug/mylicon-phazyme-simethicone-342005',uses:[
+ {ar:'الغازات والانتفاخ',en:'Gas retention',days:'عند الحاجة بعد الوجبات وعند النوم (لا حد زمني في النشرة)',src:'US OTC Drug Facts (DailyMed)',url:'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=6b132ac0-e8eb-4199-85ad-5976558ee9c8',info:'Medscape لا يعطي جرعة لأقل من سنتين.',rows:[{age:[2,13],kind:'mg',dose:[40],n:4,every:'بعد الوجبات وعند النوم',maxDay:480},{age:[13,ADULT],kind:'mg',dose:[40,360],n:4,every:'بعد الوجبات وعند النوم',maxDay:500}]}]},
+{id:'Salbutamol',ar:'سالبوتامول شراب',alias:'فنتولين ventolin albuterol',route:'oral',strengths:'2',url:'https://reference.medscape.com/drug/albuterol-343426',uses:[
+ {ar:'ضيق القصبات (الربو)',en:'Bronchospasm, syrup',days:'أثناء النوبة فقط · راجع الطبيب فورًا إذا قلّ المفعول أو احتاج الطفل جرعات أكثر',src:'FDA label (DailyMed)',url:'https://dailymed.nlm.nih.gov/dailymed/fda/fdaDrugXsl.cfm?setid=e21e3867-d156-495b-b8b2-36ad813775fa&type=display',rows:[{age:[2,6],kind:'kg',dose:[0.1],n:3,max:2,note:'يمكن زيادتها إلى 0.2 mg/kg كل 8 ساعات (حد أقصى 4 mg للجرعة).'},{age:[6,15],kind:'mg',dose:[2],n:[4,3],maxDay:24},{age:[15,ADULT],kind:'mg',dose:[2,4],n:[4,3],maxDay:32}]}]},
+// IV antibiotics (children older than 1 month)
+{id:'Ceftriaxone',ar:'سيفترياكسون',alias:'روسيفين rocephin',route:'iv',url:'https://reference.medscape.com/drug/rocephin-ceftriaxone-342510',uses:[
+ {ar:'التهاب السحايا',en:'Meningitis',rows:[{kind:'kgday',dose:[100],n:[1,2],maxDay:4000,days:'7–14 يومًا'}]},
+ {ar:'التهابات شديدة غير السحايا',en:'Serious infections other than meningitis',rows:[{kind:'kgday',dose:[50,75],n:2,days:'7–14 يومًا'}]},
+ {ar:'التهابات الجلد (أكبر من 12 سنة)',en:'Skin/skin structure infections',rows:[{age:[13,ADULT],kind:'mgday',dose:[1000,2000],n:[1,2],days:'7–14 يومًا'}]}]},
+{id:'Cefotaxime',ar:'سيفوتاكسيم',alias:'كلافوران claforan',route:'iv',url:'https://reference.medscape.com/drug/claforan-cefotaxime-342506',uses:[
+ {ar:'الالتهابات العامة',en:'Infections caused by susceptible organisms',rows:[{w:[50,999],kind:'mg',dose:[1000,2000],n:3},{kind:'kgday',dose:[50,200],n:[4,3]}]},
+ {ar:'التهاب السحايا',en:'Meningitis',rows:[{w:[50,999],kind:'mg',dose:[2000],n:[6,4]},{kind:'kgday',dose:[200],n:4}]},
+ {ar:'الالتهاب الرئوي',en:'Pneumonia',rows:[{w:[50,999],kind:'mg',dose:[1000,2000],n:3},{kind:'kgday',dose:[200],n:3}]},
+ {ar:'تسمم الدم (Sepsis)',en:'Sepsis',rows:[{w:[50,999],kind:'mg',dose:[2000],n:[4,3]},{kind:'kgday',dose:[150],n:3}]},
+ {ar:'التهاب لسان المزمار (مع كلينداميسين)',en:'Epiglottitis',rows:[{w:[50,999],kind:'mg',dose:[1000,2000],n:3,days:'7–10 أيام'},{kind:'kgday',dose:[150,200],n:4,days:'7–10 أيام'}]},
+ {ar:'حمى التيفوئيد',en:'Typhoid fever',rows:[{kind:'kgday',dose:[150,200],n:[4,3],maxDay:12000}]}]},
+{id:'Cefazolin',ar:'سيفازولين',alias:'kefzol',route:'iv',url:'https://reference.medscape.com/drug/kefzol-cefazolin-342492',uses:[
+ {ar:'التهابات خفيفة إلى متوسطة',en:'Mild to moderate infections',info:'يلزم تعديل الجرعة عند قصور الكلى.',rows:[{age:[M,ADULT],kind:'kgday',dose:[25,50],n:[3,4]}]},
+ {ar:'التهابات شديدة',en:'Severe infections',rows:[{age:[M,ADULT],kind:'kgday',dose:[100],n:[3,4],note:'حتى 100 mg/kg/day.'}]}]},
+{id:'Cefepime',ar:'سيفيبيم',alias:'ماكسيبيم maxipime',route:'iv',url:'https://reference.medscape.com/drug/maxipime-cefepime-342511',uses:[
+ {ar:'الحمى مع نقص العدلات',en:'Febrile neutropenia',rows:[{age:[2*M,ADULT],w:[0,40],kind:'kg',dose:[50],n:3,max:2000,days:'7 أيام أو حتى زوال نقص العدلات'}]},
+ {ar:'الالتهاب الرئوي (متوسط إلى شديد)',en:'Pneumonia',rows:[{kind:'kg',dose:[50],n:2,max:2000,days:'10 أيام'}]},
+ {ar:'التهاب المسالك البولية',en:'Urinary tract infections',rows:[{kind:'kg',dose:[50],n:2,max:2000,days:'7–10 أيام'}]},
+ {ar:'التهابات الجلد غير المعقدة',en:'Uncomplicated skin infections',rows:[{kind:'kg',dose:[50],n:2,max:2000,days:'10 أيام'}]}]},
+{id:'Meropenem',ar:'ميروبينيم',alias:'ميرونيم meronem',route:'iv',url:'https://reference.medscape.com/drug/meropenem-342565',uses:[
+ {ar:'التهاب السحايا البكتيري',en:'Bacterial meningitis',rows:[{age:[3*M,ADULT],kind:'kg',dose:[40],n:3,max:2000}]},
+ {ar:'التهابات البطن المعقدة',en:'Complicated intra-abdominal infections',rows:[{age:[3*M,ADULT],kind:'kg',dose:[20],n:3,max:1000}]},
+ {ar:'التهابات الجلد المعقدة',en:'Complicated skin infections',rows:[{age:[3*M,ADULT],kind:'kg',dose:[10],n:3,max:500}]}]},
+{id:'Vancomycin',ar:'فانكوميسين',alias:'فانكوسين vancocin',route:'iv',url:'https://reference.medscape.com/drug/firvanq-vancocin-vancomycin-342573',uses:[
+ {ar:'التهابات عامة (تسمم دم، جلد، عظام، رئة، شغاف)',en:'Septicemia, skin, bone, lower respiratory, endocarditis',info:'راقب مستوى الدواء في الدم ووظائف الكلى.',rows:[{age:[M,ADULT],kind:'kg',dose:[10],n:4}]},
+ {ar:'التهاب السحايا البكتيري',en:'Bacterial meningitis',rows:[{kind:'kg',dose:[15,20],n:4}]},
+ {ar:'التهابات أخرى',en:'Other infections',rows:[{kind:'kgday',dose:[40],n:4}]}]},
+{id:'Gentamicin',ar:'جنتاميسين',alias:'garamycin',route:'iv',url:'https://reference.medscape.com/drug/gentak-garamycin-gentamicin-342517',uses:[
+ {ar:'الالتهابات الحساسة',en:'Susceptible infections',info:'استخدم الوزن المثالي. راقب المستوى (قمة 4–12، قاع 1–2 mg/L) والكلى والسمع.',rows:[{age:[M,1],kind:'kg',dose:[2.5],n:3},{age:[1,ADULT],kind:'kg',dose:[2,2.5],n:3}]}]},
+{id:'Amikacin',ar:'أميكاسين',alias:'اميكين amikin',route:'iv',url:'https://reference.medscape.com/drug/amikacin-342516',uses:[
+ {ar:'الجرعة العامة',en:'General dosing',info:'راقب المستوى (قمة 15–40، قاع 5–10 mg/L) والكلى والسمع.',rows:[{kind:'kgday',dose:[15,22.5],n:3}]}]}
+]
+
+const DOSES=[...A,...B]
+// Treatment duration by cause, for conditions where the Medscape drug page gives none. Read 2026-12-07.
+// Each cause: {ar, days (Arabic; first clause before "·" feeds the English line), src, url}
+const U={
+ idsaMen:'https://academic.oup.com/cid/article/39/9/1267/402080',
+ niceMen:'https://www.nice.org.uk/guidance/ng240/chapter/recommendations',
+ cap:'https://academic.oup.com/cid/article/53/7/e25/424286',
+ uti26:'https://publications.aap.org/pediatrics/article/158/4/e2026078565/209460',
+ ssti:'https://academic.oup.com/cid/article/59/2/e10/2895845',
+ mrsa:'https://academic.oup.com/cid/article/52/3/e18/306145',
+ osteo:'https://academic.oup.com/jpids/article/10/8/801/6338658',
+ arth:'https://academic.oup.com/jpids/article/13/1/1/7371295',
+ sab:'https://www.idsociety.org/globalassets/idsa/practice-guidelines/sab/consensus-statement-6.-duration-of-therapy-in-low-risk-sab-without-deep-seated-or-metastatic-foci-of-infection-manuscript.pdf',
+ gnb:'https://pmc.ncbi.nlm.nih.gov/articles/PMC6831935/',
+ iai:'https://journals.sagepub.com/doi/full/10.1089/sur.2016.261',
+ ie:'https://www.ahajournals.org/doi/10.1161/CIR.0000000000000298',
+ typh:'https://www.who.int/publications/i/item/9789240062382',
+ proph:'https://academic.oup.com/ajhp/article/70/3/195/5112717'
+}
+const C={
+ menPneumo:{ar:'سحايا · المكورات الرئوية (S. pneumoniae)',days:'10–14 يومًا (IDSA) · 10 أيام (NICE)',src:'IDSA 2004 · NICE NG240 2024',url:U.idsaMen},
+ menMening:{ar:'سحايا · المكورات السحائية (N. meningitidis)',days:'7 أيام (IDSA) · 5 أيام (NICE)',src:'IDSA 2004 · NICE NG240 2024',url:U.idsaMen},
+ menHib:{ar:'سحايا · المستدمية النزلية (Hib)',days:'7 أيام · 10 أيام إن لم يتعافَ (NICE)',src:'IDSA 2004 · NICE NG240 2024',url:U.idsaMen},
+ menGBS:{ar:'سحايا · العقديات B (GBS)',days:'14–21 يومًا (IDSA) · 14 يومًا (NICE)',src:'IDSA 2004 · NICE NG240 2024',url:U.idsaMen},
+ menGN:{ar:'سحايا · عصيات سلبية الغرام',days:'21 يومًا',src:'IDSA 2004 · NICE NG240 2024',url:U.idsaMen},
+ menUnk:{ar:'سحايا · جرثومة غير معروفة (مزارع سلبية)',days:'10 أيام',src:'NICE NG240 2024',url:U.niceMen},
+ meningococcal:{ar:'تسمم دم بالمكورات السحائية',days:'5 أيام',src:'NICE NG240 2024',url:U.niceMen},
+ capHosp:{ar:'التهاب رئوي يحتاج دخول المستشفى (مع الإكمال بالفم)',days:'10 أيام (IDSA/PIDS) · 5 أيام (NICE 2025)',src:'IDSA/PIDS 2011 · NICE NG250 2025',url:U.cap},
+ empyema:{ar:'التهاب رئوي معقد / تقيح الجنب بعد التصريف',days:'2–4 أسابيع',src:'IDSA/PIDS 2011',url:U.cap},
+ utiLow:{ar:'التهاب بولي مع حرارة · منخفض الخطورة (مع الإكمال بالفم)',days:'5–7 أيام (AAP 2026) · 10 أيام (NICE)',src:'AAP UTI 2026 · NICE NG111',url:U.uti26},
+ utiHigh:{ar:'التهاب بولي مع حرارة · عالي الخطورة (أقل من شهرين، تشوه، تجرثم دم)',days:'7–14 يومًا',src:'AAP UTI 2026',url:U.uti26},
+ cellulitis:{ar:'التهاب النسيج الخلوي (سيلوليتس)',days:'5 أيام · تُمدَّد إن لم يتحسن',src:'IDSA SSTI 2014',url:U.ssti},
+ cssti:{ar:'التهاب جلد معقد / MRSA يحتاج دخول المستشفى',days:'7–14 يومًا حسب الحالة',src:'IDSA MRSA 2011',url:U.mrsa},
+ osteo:{ar:'التهاب العظم والنقي (مع الإكمال بالفم)',days:'3–4 أسابيع إجمالًا',src:'PIDS/IDSA 2021',url:U.osteo},
+ arthritis:{ar:'التهاب المفصل الصديدي (مع الإكمال بالفم)',days:'10–14 يومًا · 21–28 يومًا إن كان التحسن بطيئًا',src:'PIDS/IDSA 2023',url:U.arth},
+ sab:{ar:'تجرثم الدم بالمكورات العنقودية الذهبية (غير معقد)',days:'14 يومًا من أول مزرعة دم سلبية',src:'IDSA/ESCMID SAB 2026',url:U.sab},
+ mrsaBact:{ar:'تجرثم الدم MRSA مع بؤرة أو مضاعفات',days:'2–6 أسابيع حسب المصدر',src:'IDSA MRSA 2011',url:U.mrsa},
+ gnb:{ar:'تجرثم الدم بسلبيات الغرام (غير معقد)',days:'7 أيام · 7–10 أيام لضعيف المناعة',src:'مراجعة JPIDS (Tamma)',url:U.gnb},
+ iai:{ar:'التهاب البطن المعقد / الزائدة المنفجرة بعد السيطرة على المصدر',days:'5 أيام بعد السيطرة على المصدر',src:'SIS 2017 (تحديث الأطفال 2025)',url:U.iai},
+ ieStrep:{ar:'التهاب الشغاف · العقديات',days:'4 أسابيع',src:'AHA 2015',url:U.ie},
+ ieMSSA:{ar:'التهاب الشغاف · MSSA',days:'4–6 أسابيع',src:'AHA 2015',url:U.ie},
+ ieMRSA:{ar:'التهاب الشغاف · MRSA (فانكوميسين)',days:'6 أسابيع على الأقل',src:'AHA 2015',url:U.ie},
+ ieGent:{ar:'التهاب الشغاف · جرعة تآزرية مع مضاد آخر',days:'أول 3–5 أيام فقط',src:'AHA 2015',url:U.ie},
+ typhoid:{ar:'حمى التيفوئيد الشديدة',days:'10 أيام (WHO) · 10–14 يومًا للمقاومة',src:'WHO AWaRe 2022',url:U.typh},
+ proph:{ar:'وقاية قبل العمليات',days:'جرعة واحدة عادة · أقل من 24 ساعة إن استُمر',src:'ASHP/IDSA/SIS/SHEA 2013',url:U.proph}
+}
+const men=[C.menPneumo,C.menMening,C.menHib,C.menGBS,C.menGN,C.menUnk]
+const serious=[C.capHosp,C.utiLow,C.utiHigh,C.gnb,C.meningococcal,C.cellulitis,C.osteo,C.arthritis,C.iai,C.empyema,C.typhoid]
+const CAUSES={
+ 'Ceftriaxone|Meningitis':men,
+ 'Ceftriaxone|Serious infections other than meningitis':serious,
+ 'Ceftriaxone|Skin/skin structure infections':null,
+ 'Cefotaxime|Infections caused by susceptible organisms':serious,
+ 'Cefotaxime|Meningitis':men,
+ 'Cefotaxime|Pneumonia':[C.capHosp,C.empyema],
+ 'Cefotaxime|Sepsis':[C.gnb,C.meningococcal,C.sab],
+ 'Cefotaxime|Typhoid fever':[C.typhoid],
+ 'Cefazolin|Mild to moderate infections':[C.cellulitis,C.osteo,C.arthritis,C.sab,C.utiLow,C.proph],
+ 'Cefazolin|Severe infections':[C.sab,C.osteo,C.arthritis,C.ieMSSA,C.cssti],
+ 'Meropenem|Bacterial meningitis':[C.menGN,C.menUnk,C.menPneumo],
+ 'Meropenem|Complicated intra-abdominal infections':[C.iai],
+ 'Meropenem|Complicated skin infections':[C.cssti],
+ 'Vancomycin|Septicemia, skin, bone, lower respiratory, endocarditis':[C.sab,C.mrsaBact,C.cssti,C.osteo,C.arthritis,C.capHosp,C.ieMRSA,C.proph],
+ 'Vancomycin|Bacterial meningitis':[C.menPneumo,C.menUnk],
+ 'Vancomycin|Other infections':[C.sab,C.mrsaBact,C.cssti,C.osteo,C.capHosp],
+ 'Gentamicin|Susceptible infections':[C.utiLow,C.utiHigh,C.gnb,C.iai,C.ieGent,C.proph],
+ 'Amikacin|General dosing':[C.utiLow,C.utiHigh,C.gnb]
+}
+for(const d of DOSES)for(const u of d.uses){const c=CAUSES[d.id+'|'+u.en];if(c)u.causes=c}
+for(const d of DOSES)for(const u of d.uses)if(d.id==='Ceftriaxone'&&u.en==='Skin/skin structure infections')for(const r of u.rows)if(!r.days)r.days='7–14 يومًا'
+// Oral antibiotics: duration by cause
+const OU={strep:'https://academic.oup.com/cid/article/55/10/e86/321183',sinus:'https://academic.oup.com/cid/article/54/8/e72/367144',aom:'https://www.medscape.com/viewarticle/813250_8',dental:'https://www.aapd.org/media/Policies_Guidelines/BP_AntibioticTherapy.pdf',lyme:'https://academic.oup.com/cid/article/72/1/e1/5987423',pert:'https://www.cdc.gov/mmwr/preview/mmwrhtml/rr5414a1.htm',cand:'https://academic.oup.com/cid/article/62/4/e1/2462830',bronch:'https://www.cdc.gov/antibiotic-use/hcp/clinical-care/adult-outpatient.html'}
+const O={
+ strep:{ar:'التهاب البلعوم بالعقديات (Strep)',days:'10 أيام',src:'IDSA 2012',url:OU.strep},
+ sinus:{ar:'التهاب الجيوب الأنفية البكتيري',days:'10–14 يومًا (IDSA) · 10 أيام على الأقل أو 7 أيام بعد زوال الأعراض (AAP)',src:'IDSA 2012 · AAP 2013',url:OU.sinus},
+ aom:{ar:'التهاب الأذن الوسطى (خفيف/متوسط)',byAge:[{age:[0,2],days:'10 أيام'},{age:[2,6],days:'7 أيام'},{age:[6,99],days:'5–7 أيام'}],src:'AAP/AAFP 2013',url:OU.aom},
+ aomSevere:{ar:'التهاب الأذن الوسطى الشديد (أي عمر)',days:'10 أيام',src:'AAP/AAFP 2013',url:OU.aom},
+ cap:{ar:'التهاب رئوي خارج المستشفى',days:'5 أيام (AAP Red Book 2024) · 10 أيام (IDSA 2011) · 3 أيام (NICE 2025، غير شديد)',src:'AAP Red Book 2024 · IDSA/PIDS 2011 · NICE NG250',url:U.cap},
+ cystitis:{ar:'التهاب المثانة بدون حرارة (سنتان فأكثر)',days:'3–5 أيام',src:'AAP UTI 2026',url:U.uti26},
+ impetigo:{ar:'القوباء (إمبيتيغو)',days:'7 أيام (IDSA) · 5 أيام (NICE)',src:'IDSA SSTI 2014 · NICE NG153',url:U.ssti},
+ abscess:{ar:'خراج جلدي بعد التصريف',days:'5–10 أيام',src:'IDSA MRSA 2011',url:U.mrsa},
+ dental:{ar:'خراج أو التهاب الأسنان (مع علاج السن)',days:'5–7 أيام',src:'AAPD',url:OU.dental},
+ lyme:{ar:'داء لايم المبكر (الحمامى المهاجرة)',days:'14 يومًا',src:'IDSA/AAN/ACR 2020',url:OU.lyme},
+ pertussis:{ar:'السعال الديكي',days:'14 يومًا',src:'CDC MMWR 2005',url:OU.pert},
+ candidemia:{ar:'فطريات الدم (بعد التحسن)',days:'أسبوعان بعد أول مزرعة دم سلبية وزوال الأعراض',src:'IDSA Candidiasis 2016',url:OU.cand}
+}
+const skin=[C.cellulitis,O.impetigo,O.abscess]
+Object.assign(CAUSES,{
+ 'Amoxicillin|ENT infections, mild to moderate':[O.strep,O.sinus,O.aom,O.dental,O.lyme],
+ 'Amoxicillin|ENT infections, severe':[O.aomSevere,O.sinus,O.strep,O.dental],
+ 'Amoxicillin|Lower respiratory tract infections':[O.cap],
+ 'Amoxiclav|Acute otitis media':[O.aom,O.aomSevere],
+ 'Amoxiclav|Acute sinusitis':[O.sinus],
+ 'Amoxiclav|Lower respiratory tract infections':[O.cap],
+ 'Amoxiclav|Skin infections, less severe':[...skin,O.dental],
+ 'Amoxiclav|Skin infections, severe':[...skin],
+ 'Amoxiclav|UTI, less severe':[O.cystitis,C.utiLow],
+ 'Amoxiclav|UTI, severe':[C.utiLow,C.utiHigh],
+ 'Cefaclor|Otitis media':[O.aom,O.aomSevere],
+ 'Cefaclor|Lower respiratory tract infections':[O.cap],
+ 'Cefaclor|Uncomplicated skin infections':[C.cellulitis,O.impetigo],
+ 'Cefadroxil|Susceptible infections':[C.cellulitis,O.impetigo,O.cystitis,C.utiLow],
+ 'Cefixime|Otitis media':[O.aom,O.aomSevere],
+ 'Cefixime|Uncomplicated UTI':[O.cystitis,C.utiLow,C.utiHigh],
+ 'Metronidazole|Anaerobic bacterial infections (off-label)':[C.iai,O.dental],
+ 'Clindamycin|Serious infections':[O.strep,C.cellulitis,O.abscess,O.dental,C.osteo,C.arthritis,O.cap],
+ 'Clindamycin|Severe infections':[C.cellulitis,O.abscess,C.osteo,C.arthritis,O.cap],
+ 'Clindamycin|More severe infections':[C.osteo,C.arthritis,C.cssti],
+ 'Erythromycin|Mild-to-moderate infections':[O.pertussis,O.strep,O.cap],
+ 'Erythromycin|Severe infection':[O.pertussis,O.cap],
+ 'Fluconazole|Systemic Candida infections':[O.candidemia]
+})
+for(const d of DOSES)for(const u of d.uses){
+ const c=CAUSES[d.id+'|'+u.en];if(c)u.causes=c
+ if(d.id==='Cefixime'&&u.en==='Acute bronchitis'){u.days='لا يُنصح بمضاد حيوي لالتهاب القصبات الحاد غير المعقد';u.src='CDC · NICE NG120';u.url=OU.bronch}
+ if(d.id==='Prednisolone'&&u.en==='Inflammation'){u.days='حسب الحالة · لا حاجة للتخفيض التدريجي إن كانت المدة أقل من 14 يومًا';u.src='BNFc'}
+}
+
+const $=s=>document.querySelector(s),out=$('#result'),form=$('form')
+let offer,intravenous=false,selected=null,lastText=''
+const field=(id,t,extra='')=>'<label>'+t+'<input maxlength="16" inputmode="decimal" enterkeyhint="next" placeholder="—" id="'+id+'"'+extra+'></label>'
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+function clearResult(){out.innerHTML='<p>اختر الدواء والحالة وأدخل الوزن ثم اضغط «احسب الجرعة».</p>';$('#tools').hidden=true;lastText=''}
+function num(id,min=1e-8,max=1e9,int=false){
+ const el=$('#'+id),name=el.closest('label').firstChild.textContent.trim()
+ if(!el.value.trim())throw 'أدخل «'+name+'».'
+ let s=el.value.trim().replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)%16).replace(/٫/g,'.').replace(/\s/g,'')
+ if(/^\d+,\d{3}$/.test(s))throw 'في حقل «'+name+'» اكتب الرقم دون فاصل آلاف، واستخدم النقطة للكسور (مثال 2.5).'
+ s=s.replace(',','.')
+ const x=Number(s)
+ if(!/^\d+(\.\d+)?$|^\.\d+$/.test(s)||!isFinite(x))throw 'راجع حقل «'+name+'». استخدم أرقامًا فقط ونقطة للكسور.'
+ if(x<min||x>max)throw 'قيمة «'+name+'» خارج المدى المقبول ('+f(Math.max(min,0))+'–'+f(max)+').'
+ if(int&&!Number.isInteger(x))throw 'حقل «'+name+'» يقبل رقمًا صحيحًا فقط.'
+ return x}
+const round=(x,d)=>Math.round((x+Number.EPSILON)*10**d)/10**d
+const f=x=>String(round(x,4))
+const fmg=x=>String(x>=100?round(x,1):x>=10?round(x,2):round(x,3))
+const fml=x=>String(x>=10?round(x,1):round(x,2))
+const range=(a,b,fn)=>Math.abs(a-b)<1e-9?fn(a):fn(a)+'–'+fn(b)
+function measurable(ml){const step=ml<1?0.05:ml<10?0.1:0.5;return round(Math.round(ml/step)*step,2)}
+const normalize=v=>v.toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ٟـ]/g,'').trim()
+const title=d=>(d.brand?d.brand+' · ':'')+d.id+' '+(d.route==='iv'?'IV':'Syrup')
+const timesText=n=>n===1?'مرة واحدة في اليوم':n===2?'مرتين في اليوم':n+' مرات في اليوم'
+const everyText=n=>'كل '+f(24/n)+(24/n<=10&&24/n>=3?' ساعات':' ساعة')
+
+$('#fields').innerHTML=`
+<div class="routes" aria-label="طريق الإعطاء"><button type="button" id="oral">شراب ونقط · فموي</button><button type="button" id="iv">مضادات وريدية · IV</button></div>
+<button type="button" id="pick" hidden></button>
+<div id="picker"><label for="finder">اسم الدواء</label><input type="search" id="finder" enterkeyhint="search" placeholder="ابحث بالاسم العربي أو الإنجليزي أو التجاري"><div id="choices"></div></div>
+<div id="details" hidden>
+<label>الحالة (حسب Medscape)<select id="use"></select></label><p id="useInfo"></p><label id="causeBox" hidden>السبب (لتحديد مدة العلاج)<select id="cause"></select></label><label id="freqBox" hidden>عدد الجرعات في اليوم (حسب Medscape)<select id="freq"></select></label>
+<div id="strengthBox"><label>تركيز العبوة بعد التحضير<select id="strength"></select></label><div id="manual" class="row" hidden>${field('mg','المادة الفعالة (mg)')}${field('ml','في حجم (mL)')}</div></div>
+<div class="row">${field('w','وزن الطفل (kg)')}<div class="age" style="flex:1.3">${field('years','العمر (اختياري)',' inputmode="numeric"')}<label>الوحدة<select id="ageUnit"><option value="y">سنة</option><option value="m">شهر</option></select></label></div></div>
+<div id="ageOption"><label><input type="checkbox" id="unknown"> لا أعرف الوزن (تقدير من العمر)</label><small id="estimate" aria-live="polite"></small></div>
+<div id="ivVolume" hidden><label><input id="volumeToggle" type="checkbox"> احسب أيضًا حجم محلول التسريب</label><div id="finalField" hidden>${field('conc','التركيز النهائي في كيس أو محقنة التسريب (mg/mL)')}</div></div>
+</div>`
+
+/* Age and weight. Weight from age (APLS): 1-11 months 0.5×m+4; 1-5 y 2×y+8; 6-12 y 3×y+7 */
+function ageYears(){if(!$('#years').value.trim())return null;return $('#ageUnit').value==='m'?num('years',0,23,true)/12:num('years',0,18)}
+/* Reverse APLS: weight → approximate age in years (≤4 kg newborn, 10 kg ≈ 1 y, 18 kg ≈ 5 y, 25 kg ≈ 6 y) */
+function ageFromWeight(w){
+ if(w<=4)return 0
+ if(w<10)return (w-4)*2/12
+ if(w<18)return (w-8)/2
+ if(w<25)return 5+(w-18)/7
+ return (w-7)/3
+}
+function ageText(a){
+ if(a<1){const m=Math.max(0,Math.round(a*12));return m===0?'أقل من شهر':m===1?'شهر':m===2?'شهرين':m+(m<=10?' أشهر':' شهرًا')}
+ const y=Math.floor(a);return y===1?'سنة':y===2?'سنتين':y+(y<=10?' سنوات':' سنة')
+}
+function ageEstimate(){
+ const a=ageYears()
+ if(a===null)throw 'أدخل العمر لتقدير الوزن.'
+ if(a<1/12||a>12)throw 'تقدير الوزن من العمر متاح من شهر إلى 12 سنة فقط.'
+ if(a<1)return 0.5*Math.round(a*12)+4
+ const y=Math.floor(a);return y<=5?2*y+8:3*y+7
+}
+function weightMode(){
+ const unknown=$('#unknown').checked
+ $('#w').parentElement.hidden=unknown
+ let message=''
+ if(unknown){message='تقدير تقريبي (معادلات APLS). زِن الطفل قبل إعطاء الدواء.';if($('#years').value.trim()){try{message='الوزن التقديري '+f(ageEstimate())+' kg · '+message}catch(e){message=typeof e==='string'?e:''}}}
+ $('#estimate').textContent=message
+}
+$('#unknown').onchange=()=>{$('#w').value='';weightMode();calculate()}
+$('#years').addEventListener('input',weightMode);$('#ageUnit').addEventListener('change',weightMode)
+
+function parseStrength(value){
+ const [mass,volume='5']=value.split('/')
+ return {mg:Number(mass.split('+')[0]),ml:Number(volume),label:mass.replace('+',' + ')+' mg/'+volume+' mL'}
+}
+function bottleLabel(value){
+ const label=parseStrength(value).label
+ if(!value.includes('+'))return label
+ return f(value.split('/')[0].split('+').map(Number).reduce((a,b)=>a+b,0))+' mg/5 mL ('+label+')'
+}
+const list=()=>DOSES.filter(d=>(d.route==='iv')===intravenous)
+function displayChoices(){
+ const box=$('#choices'),query=normalize($('#finder').value)
+ box.replaceChildren()
+ const entries=list().filter(d=>normalize(d.ar+' '+title(d)+' '+(d.alias||'')).includes(query)).sort((a,b)=>a.id.localeCompare(b.id,'en'))
+ for(const d of entries){
+   const b=document.createElement('button');b.type='button';b.className='choice';b.dir='ltr'
+   const name=document.createElement('b');name.textContent=title(d)
+   const ar=document.createElement('small');ar.textContent=d.ar
+   b.append(name,ar);b.onclick=()=>choose(d);box.append(b)
+ }
+ if(!entries.length)box.innerHTML='<p id="noMatches">لم نجد دواءً بهذا الاسم.</p>'
+}
+function choose(d){
+ selected=d
+ $('#picker').hidden=true;$('#pick').hidden=false;$('#details').hidden=false
+ $('#pick').textContent='⁦'+title(d)+'⁩　·　تغيير'
+ $('#use').replaceChildren(...d.uses.map((u,i)=>new Option(u.ar+(u.en?' · '+u.en:''),String(i))))
+ $('#use').value='0'
+ const s=$('#strength');s.replaceChildren()
+ $('#strengthBox').hidden=intravenous||!needsStrength()
+ if(!intravenous){
+   for(const v of (d.strengths||'').split(' ').filter(Boolean))s.add(new Option(bottleLabel(v),v))
+   if(!d.combo)s.add(new Option('تركيز آخر من العبوة','custom'))
+   $('#manual').hidden=s.value!=='custom'
+ }
+ showUse();calculate()
+}
+function needsStrength(){return selected&&selected.uses.some(u=>u.rows.some(r=>!/^mL/.test(r.kind)))}
+function showUse(){
+ const u=selected.uses[+$('#use').value]
+ $('#useInfo').textContent=[u.info,selected.combo?'الجرعة تُحسب على الأموكسيسيلين وحده.':''].filter(Boolean).join(' ')
+ $('#strengthBox').hidden=intravenous||u.rows.every(r=>/^mL/.test(r.kind))
+ const c=$('#cause');c.replaceChildren(...(u.causes||[]).map((x,i)=>new Option(x.ar,String(i))));$('#causeBox').hidden=!u.causes
+}
+/* Duration: Medscape row first; otherwise the chosen cause or the condition's own duration, with its source */
+function duration(u,row,age){
+ if(u.causes){
+   const c=u.causes[+$('#cause').value||0]
+   let d=c.days
+   if(c.byAge){const hit=c.byAge.find(b=>age!==null&&age>=b.age[0]&&age<b.age[1]);d=hit?hit.days:c.byAge.map(b=>b.days+' ('+ageLabel(b)+')').join(' · ')}
+   return {days:d,src:c.src,url:c.url}
+ }
+ if(row.days)return {days:row.days,src:'Medscape'}
+ if(u.days)return {days:u.days,src:u.src,url:u.url}
+ return {days:'',src:''}
+}
+function openPicker(){
+ selected=null;$('#picker').hidden=false;$('#pick').hidden=true;$('#details').hidden=true;$('#finder').value='';displayChoices();clearResult()
+}
+function setRoute(iv){
+ intravenous=iv;$('#ivVolume').hidden=!iv;$('#ageOption').hidden=iv
+ $('#oral').setAttribute('aria-pressed',String(!iv));$('#iv').setAttribute('aria-pressed',String(iv))
+ $('#note').textContent=iv?'راجع وظائف الكلى ومستويات الدواء (فانكومايسين وأمينوغليكوزيدات) وبروتوكول المستشفى.':'استخدم محقنة فموية مدرّجة وليس ملعقة المطبخ، وطابق التركيز مع العبوة.'
+ for(const id of ['w','years','mg','ml','conc'])$('#'+id).value=''
+ $('#unknown').checked=false;$('#volumeToggle').checked=false;$('#finalField').hidden=true;weightMode()
+ openPicker()
+}
+$('#oral').onclick=()=>setRoute(false);$('#iv').onclick=()=>setRoute(true)
+$('#pick').onclick=()=>{openPicker();$('#finder').focus()}
+$('#finder').oninput=displayChoices
+$('#finder').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#choices button')?.focus()}}
+$('#freq').onchange=()=>calculate()
+$('#cause').onchange=()=>calculate()
+$('#use').onchange=()=>{showUse();calculate()}
+$('#strength').onchange=()=>{$('#mg').value='';$('#ml').value='';$('#manual').hidden=$('#strength').value!=='custom';calculate()}
+$('#volumeToggle').onchange=()=>{$('#finalField').hidden=!$('#volumeToggle').checked;$('#conc').value='';calculate()}
+$('#reset').onclick=()=>{setRoute(intravenous);window.scrollTo({top:0,behavior:'smooth'})}
+form.oninput=e=>{if(e.target.id!=='finder'&&selected)calculate()}
+form.onsubmit=e=>{e.preventDefault();if(calculate())saveHistory();$('#instructions').focus({preventScroll:true});$('#instructions').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
+
+const ageLabel=r=>{
+ const p=[]
+ if(r.age){const [a,b]=r.age,t=x=>{if(x<1){const m=round(x*12,1);return m===1?'شهر':m===2?'شهرين':f(m)+(m<=10?' أشهر':' شهرًا')}return x===1?'سنة':x===2?'سنتين':f(x)+(x<=10?' سنوات':' سنة')};p.push(b>=99?'من '+t(a)+' فأكثر':a<=0?'أقل من '+t(b):'من '+t(a)+' إلى أقل من '+t(b))}
+ if(r.w){const [a,b]=r.w;p.push(b>=999?'وزن '+f(a)+' kg فأكثر':a<=0?'وزن أقل من '+f(b)+' kg':'وزن '+f(a)+' إلى أقل من '+f(b)+' kg')}
+ return p.join('، ')
+}
+/* Pick the Medscape row that fits this child */
+function pickRow(u,age,weight){
+ /* rows are checked in order; age is asked for only when the next candidate row depends on it */
+ const fit=[]
+ for(const r of u.rows){
+   if(r.w&&!(weight!==null&&weight>=r.w[0]&&weight<r.w[1]))continue
+   if(r.age&&age===null)throw 'أدخل عمر الطفل: جرعة هذه الحالة في Medscape تعتمد على العمر.'
+   if(r.age&&!(age>=r.age[0]&&age<r.age[1]))continue
+   fit.push(r);break
+ }
+ if(!fit.length)throw 'لا توجد جرعة في Medscape لهذه الحالة عند هذا العمر/الوزن. المتاح: '+u.rows.map(ageLabel).filter(Boolean).join(' | ')
+ return fit[0]
+}
+function doseMg(kind,dose,n,weight){
+ const k=kind==='mgday'?1/n:kind==='kg'?weight:kind==='kgday'?weight/n:kind==='mLkgday'?weight/n:kind==='mLkg'?weight:1
+ return [dose[0]*k,(dose[1]??dose[0])*k]
+}
+function render(r){
+ const html=[],text=[]
+ for(const [kind,value,extra] of r){
+   if(kind==='html'){html.push(value);continue}
+   text.push(value)
+   if(kind==='big')html.push('<p class="big">'+ltr(esc(value))+'</p>')
+   else if(kind==='rx')html.push('<p class="rx" dir="ltr">'+esc(value)+'</p>')
+   else if(kind==='freq')html.push('<p class="freq">'+ltr(esc(value))+'</p>')
+   else if(kind==='step')html.push('<p class="steps" dir="ltr">'+esc(value)+'</p>')
+   else if(kind==='warn')html.push('<span class="warn">⚠ '+esc(value)+'</span>')
+   else if(kind==='src')html.push('<p class="src">'+esc(value)+(extra?' · <a href="'+esc(extra)+'" target="_blank" rel="noopener">فتح الصفحة</a>':'')+'</p>')
+   else html.push('<p>'+ltr(esc(value))+'</p>')
+ }
+ out.innerHTML=html.join('');lastText=text.join('\n');$('#tools').hidden=false
+}
+const ltr=t=>t.replace(/\d[\d.]*(?:–[\d.]+)?(?: \+ [\d.]+)? (?:mg\/kg\/day|mg\/kg|mg\/mL|mg\/[\d.]+ mL|mg|mL|kg)(?: \([^)]*mL\))?/g,m=>'<bdi dir="ltr">'+m+'</bdi>')
+
+/* Final prescription line, e.g. "5 mL × 1 × 3 days" */
+const labelEn={'اليوم الأول':'Day 1','الأيام 2–5':'Days 2–5','من اليوم الثاني':'Then daily'}
+function daysEn(t){
+ if(!t)return ''
+ if(/جرعة واحدة/.test(t))return 'single dose'
+ if(/مستمر/.test(t))return 'continuous'
+ t=t.split('·')[0].replace(/أسبوعان/,'2 أسابيع').replace(/شهران/,'2 أشهر')
+ const nums=(t.match(/\d+(?:–\d+)?/g)||[]).slice(0,2);if(!nums.length)return ''
+ const unit=/أسبوع|أسابيع/.test(t)?'weeks':/شهر|أشهر/.test(t)?'months':'days'
+ return (/على الأقل/.test(t)?'≥ ':/حتى|لا يتجاوز/.test(t)?'up to ':'')+nums.join(' or ')+' '+(nums.join()==='1'?unit.slice(0,-1):unit)
+}
+function rxLine(rx,row,N,days){
+ const once=/جرعة واحدة/.test(row.nText||'')
+ const times=once?'1':/حتى|عند الحاجة/.test(row.nText||'')?'up to '+N+' (PRN)':String(N)
+ const d=daysEn(days)
+ return rx.map(([l,a])=>(l?(labelEn[l]||l)+': ':'')+a+' × '+times).join('  ·  ')+(d&&d!=='single dose'?' × '+d:once?'  (single dose)':'')
+}
+function calculate(){
+ const r=[]
+ try{
+   if(!selected)throw 'اختر الدواء من قائمة البحث.'
+   const u=selected.uses[+$('#use').value]
+   let age=ageYears()
+   const estimated=!intravenous&&$('#unknown').checked
+   const needW=u.rows.some(x=>x.w||/kg/.test(x.kind)||(x.phases||[]).some(p=>/kg/.test(p.kind)))
+   let weight=null
+   if(estimated)weight=ageEstimate()
+   else if(age===null&&!$('#w').value.trim())throw 'أدخل وزن الطفل (أو عمره).'
+   else if($('#w').value.trim()||needW)weight=num('w',0.3,150)
+   /* No age typed: estimate it from the weight (APLS formulas in reverse) to choose the Medscape age band */
+   const ageGuess=age===null&&weight!==null
+   if(ageGuess)age=ageFromWeight(weight)
+   const row=pickRow(u,age,weight)
+   if(estimated)r.push(['warn','وزن تقديري '+f(weight)+' kg من العمر. زِن الطفل وأعد الحساب قبل الإعطاء.'])
+   if(ageGuess&&u.rows.some(x=>x.age))r.push(['warn','لم يُدخل العمر: العمر التقديري من الوزن ≈ '+ageText(age)+'. أدخل العمر الحقيقي إذا كان الطفل قريبًا من حدود الفئة.'])
+   else if(weight>100)r.push(['warn','تأكد من الوزن ('+f(weight)+' kg).'])
+   r.push(['t','⁦'+title(selected)+'⁩ · '+u.ar])
+   let strength=null
+   const value=$('#strength').value
+   if(!intravenous&&!$('#strengthBox').hidden){
+     if(!value)throw 'اختر تركيز العبوة.'
+     strength=value==='custom'?{mg:num('mg'),ml:num('ml')}:parseStrength(value)
+     r.push(['t','العبوة: '+(value==='custom'?f(strength.mg)+' mg/'+f(strength.ml)+' mL':bottleLabel(value))])
+   }
+   if(row.msg)throw row.msg
+   if(row.strengthsOk&&strength&&value!=='custom'&&!row.strengthsOk.includes(value))throw 'هذه الجرعة في Medscape تخص العبوات: '+row.strengthsOk.map(bottleLabel).join(' أو ')+'. غيّر التركيز.'
+   const fixedN=row.nByStrength&&value&&value!=='custom'?row.nByStrength[value]:null
+   if(row.nByStrength&&value!=='custom'&&!fixedN)throw 'هذا التركيز لا يناسب هذه الحالة في Medscape. اختر: '+Object.keys(row.nByStrength).map(bottleLabel).join(' أو ')
+   const nOpts=fixedN?[fixedN]:[].concat(row.n),fb=$('#freqBox'),fsel=$('#freq')
+   if(nOpts.length>1){const key=nOpts.join();if(fsel.dataset.key!==key){fsel.dataset.key=key;fsel.replaceChildren(...nOpts.map(x=>new Option(timesText(x)+' · '+everyText(x),String(x))))}fb.hidden=false}else{fb.hidden=true;fsel.dataset.key=''}
+   const N=nOpts.length>1?+fsel.value:nOpts[0]
+   const phases=row.phases||[{kind:row.kind,dose:row.doseByN?row.doseByN[N]:row.dose,max:row.max}]
+   const rxAt=r.length,rx=[]
+   for(const p of phases){
+     const n=N
+     let [lo,hi]=doseMg(p.kind,p.dose,n,weight),capped=false
+     const maxDose=Math.min(p.max??Infinity,row.maxDay?row.maxDay/n:Infinity,row.maxDayKg?row.maxDayKg*weight/n:Infinity)
+     if(hi>maxDose){capped=true;hi=maxDose;lo=Math.min(lo,maxDose)}
+     if(p.label)r.push(['html','<div class="phase"></div>'],['t',p.label])
+     const unitTxt={mgday:'mg/day',kg:'mg/kg',kgday:'mg/kg/day',mg:'mg',mL:'mL',mLkgday:'mL/kg/day',mLkg:'mL/kg'}[p.kind]
+     const doseTxt=range(p.dose[0],p.dose[1]??p.dose[0],f)
+     if(/^mL/.test(p.kind)){
+       r.push(['big','الجرعة: '+range(lo,hi,fml)+' mL']);rx.push([p.label,range(lo,hi,fml)+' mL'])
+       if(p.kind!=='mL')r.push(['step',f(weight)+' kg × '+doseTxt+' '+unitTxt+(p.kind==='mLkgday'?' ÷ '+n:'')+' = '+range(lo,hi,fml)+' mL'])
+     }else if(intravenous||!strength){
+       r.push(['big','الجرعة: '+range(lo,hi,fmg)+' mg']);rx.push([p.label,range(lo,hi,fmg)+' mg'])
+       if(p.kind!=='mg'&&p.kind!=='mgday')r.push(['step',f(weight)+' kg × '+doseTxt+' '+unitTxt+(p.kind==='kgday'?' ÷ '+n:'')+' = '+range(lo,hi,fmg)+' mg'])
+       if(intravenous&&$('#volumeToggle').checked){const c=num('conc');rx[rx.length-1][1]+=' ('+range(lo/c,hi/c,fml)+' mL)';r.push(['t','حجم التسريب: '+range(lo/c,hi/c,fml)+' mL'],['step',range(lo,hi,fmg)+' mg ÷ '+f(c)+' mg/mL'])}
+     }else{
+       const ml=x=>x*strength.ml/strength.mg
+       r.push(['big','الجرعة: '+range(ml(lo),ml(hi),fml)+' mL']);rx.push([p.label,range(ml(lo),ml(hi),fml)+' mL'])
+       r.push(['t','= '+range(lo,hi,fmg)+' mg في كل جرعة'+(lo===hi&&measurable(ml(lo))!==round(ml(lo),2)?' · قياس عملي بالمحقنة ≈ '+measurable(ml(lo))+' mL':'')])
+       if(p.kind!=='mg'&&p.kind!=='mgday')r.push(['step',f(weight)+' kg × '+doseTxt+' '+unitTxt+(p.kind==='kgday'?' ÷ '+n:'')+' = '+range(lo,hi,fmg)+' mg → × '+f(strength.ml)+' mL ÷ '+f(strength.mg)+' mg'])
+       if(ml(hi)>30)r.push(['warn','حجم كبير لجرعة واحدة. راجع التركيز.'])
+       if(ml(lo)<0.1)r.push(['warn','حجم صغير جدًا يصعب قياسه. استخدم محقنة 1 mL أو تركيزًا أقل.'])
+     }
+     if(capped)r.push(['t','وصلت الجرعة إلى الحد الأقصى في Medscape'+(p.max?' ('+f(p.max)+' mg للجرعة)':'')+(row.maxDay?' ('+f(row.maxDay)+(/^mL/.test(p.kind)?' mL':' mg')+' في اليوم)':'')+(row.maxDayKg?' ('+f(row.maxDayKg)+' mg/kg/day)':'')+'.'])
+   }
+   const dur=duration(u,row,age)
+   r.splice(rxAt,0,['rx',rxLine(rx,row,N,dur.days)])
+   r.push(['html','<div class="phase"></div>'])
+   r.push(['freq','عدد المرات: '+(row.nText||timesText(N))+' · '+(row.every&&nOpts.length===1?row.every:everyText(N))])
+   r.push(['freq','المدة: '+(dur.days||'حسب الحالة وتقييم الطبيب')])
+   if(dur.src&&dur.src!=='Medscape')r.push(['src','مصدر المدة: '+dur.src,dur.url])
+   if(row.note)r.push(['t',row.note])
+   const who=ageLabel(row);if(who)r.push(['t','الفئة: '+who])
+   r.push(['src','المصدر: Medscape'+(u.en?' — '+u.en:''),selected.url])
+   render(r);return true
+ }catch(err){
+   if(typeof err!=='string')console.error(err)
+   out.innerHTML='<p>'+esc(typeof err==='string'?err:'تعذر الحساب. راجع البيانات.')+'</p>';$('#tools').hidden=true;lastText='';return false
+ }
+}
+
+$('#copy').onclick=async()=>{
+ const text=lastText+'\n— Pharmedex'
+ try{await navigator.clipboard.writeText(text)}catch{const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();document.execCommand('copy');t.remove()}
+ $('#copy').textContent='✓ تم النسخ';setTimeout(()=>$('#copy').textContent='نسخ النتيجة',1500)
+}
+$('#share').onclick=async()=>{
+ const text=lastText+'\n— Pharmedex'
+ if(navigator.share){try{await navigator.share({title:'Pharmedex',text})}catch{}}
+ else open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener')
+}
+const store={get(){try{return JSON.parse(localStorage.getItem('pharmedex-history')||'[]')}catch{return []}},set(v){try{localStorage.setItem('pharmedex-history',JSON.stringify(v))}catch{}}}
+function showHistory(){
+ const items=store.get(),ol=$('#history ol')
+ $('#history').hidden=!items.length
+ ol.innerHTML=items.map(i=>'<li><time>'+esc(new Date(i.at).toLocaleString('ar-LY-u-nu-latn',{dateStyle:'short',timeStyle:'short'}))+'</time>'+esc(i.text)+'</li>').join('')
+}
+function saveHistory(){if(!lastText)return;const items=store.get().filter(i=>i.text!==lastText);items.unshift({at:Date.now(),text:lastText});store.set(items.slice(0,10));showHistory()}
+$('#clearHistory').onclick=()=>{store.set([]);showHistory()}
+setRoute(false);showHistory()
+</script>
+<!--PWA--><script>
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+const isAndroid=/Android/i.test(navigator.userAgent)
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();offer=e})
+$('#install').onclick=()=>{
+ if(offer){offer.prompt();offer=null;return}
+ $('#tip-ios').hidden=!isIOS&&isAndroid;$('#tip-android').hidden=isIOS;$('#tip-desktop').hidden=isIOS||isAndroid
+ $('dialog').showModal()
+}
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('#install').hidden=true
+const offlineState=document.getElementById('offline-state')
+async function prepareOffline(){
+ const failure='تعذّر تجهيز النسخة الأوفلاين. افتح الرابط مباشرة في Safari أو Chrome مع اتصال بالإنترنت ثم أعد المحاولة.'
+ if(!('serviceWorker' in navigator)||location.protocol==='file:'){offlineState.hidden=true;return}
+ const timeout=setTimeout(()=>{offlineState.textContent=failure},20000)
+ function verify(){
+   const worker=navigator.serviceWorker.controller
+   if(!worker)return
+   const channel=new MessageChannel()
+   channel.port1.onmessage=event=>{clearTimeout(timeout);offlineState.textContent=event.data?'✓ جاهز للعمل دون إنترنت على هذا الجهاز':failure;channel.port1.close()}
+   worker.postMessage('check-offline',[channel.port2])
+ }
+ try{
+   navigator.serviceWorker.addEventListener('controllerchange',verify)
+   const registration=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})
+   await navigator.serviceWorker.ready
+   verify();registration.update().catch(()=>{})
+ }catch{clearTimeout(timeout);offlineState.textContent=failure}
+}
+prepareOffline()
+</script><!--/PWA-->
+</html>
