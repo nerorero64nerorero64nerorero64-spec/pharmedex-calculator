@@ -74,6 +74,9 @@ input,select{min-height:46px}
 #history li time{display:block;color:#8a80a0;font-size:12px}
 #history button{font-size:13px;padding:6px 10px}
 @media(max-width:700px){.big{font-size:23px}#result{font-size:17px}}
+#result .about{margin:14px 0 6px;padding:12px 14px;border-radius:14px;background:#fff;color:#30145e;border-right:5px solid #b38cf5}
+#result .about b{display:block;margin-bottom:4px;font-size:15px}
+#result .about p{margin:0;color:#30145e;font-size:14.5px;line-height:1.8}
 #result .rx{font-size:28px;font-weight:800;line-height:1.3;margin:10px 0 14px;padding:12px 14px;border-radius:14px;background:#fff;color:#30145e;text-align:center;letter-spacing:.2px}
 @media(max-width:700px){#result .rx{font-size:23px}}
 .freq{font-size:20px;font-weight:bold;margin:2px 0 6px}
@@ -283,7 +286,97 @@ const B=[
  {ar:'الجرعة العامة',en:'General dosing',info:'راقب المستوى (قمة 15–40، قاع 5–10 mg/L) والكلى والسمع.',rows:[{kind:'kgday',dose:[15,22.5],n:3}]}]}
 ]
 
-const DOSES=[...A,...B]
+// v18 additions (2026-12-07): more syrups and injections. Doses from Medscape pediatric sections / FDA labels; BNFc or WHO where marked.
+// IV vials: 'mg+diluent=mg/mL' is a powder (mg + mL of water → mg/mL); 'mg/mL' is a ready solution (e.g. 80/2 = 80 mg in 2 mL).
+const MS=q=>'https://search.medscape.com/search/?q='+encodeURIComponent(q)
+const N=[
+{id:'Cotrimoxazole',ar:'كوتريموكسازول',brand:'Septrin',alias:'سبترين باكتريم bactrim septrin trimethoprim sulfamethoxazole tmp smx',combo:true,route:'oral',strengths:'40+200',url:MS('trimethoprim sulfamethoxazole'),uses:[
+ {ar:'التهاب المسالك البولية',en:'Urinary tract infection',info:'الجرعة تُحسب على التريميثوبريم (40 mg في كل 5 mL). ممنوع تحت شهرين.',rows:[{age:[2*M,ADULT],kind:'kgday',dose:[8,12],n:2,maxDay:320}]},
+ {ar:'التهاب الأذن الوسطى',en:'Acute otitis media',info:'الجرعة تُحسب على التريميثوبريم.',rows:[{age:[2*M,ADULT],kind:'kgday',dose:[8],n:2,maxDay:320,days:'10 أيام'}]},
+ {ar:'الزحار (شيغيلا)',en:'Shigellosis',info:'الجرعة تُحسب على التريميثوبريم.',rows:[{age:[2*M,ADULT],kind:'kgday',dose:[8],n:2,maxDay:320,days:'5 أيام'}]}]},
+{id:'Nitazoxanide',ar:'نيتازوكسانيد',brand:'Nanazoxid',alias:'نانازوكسيد نيتازوكس alinia nanazoxid',route:'oral',strengths:'100',url:MS('nitazoxanide'),uses:[
+ {ar:'إسهال الجيارديا أو الكريبتوسبوريديوم',en:'Diarrhea (Giardia/Cryptosporidium)',rows:[{age:[1,4],kind:'mg',dose:[100],n:2,days:'3 أيام'},{age:[4,12],kind:'mg',dose:[200],n:2,days:'3 أيام'},{age:[12,ADULT],kind:'mg',dose:[500],n:2,days:'3 أيام'}]}]},
+{id:'Albendazole',ar:'ألبيندازول',brand:'Zentel',alias:'زنتل البندازول zentel',route:'oral',strengths:'200',url:MS('albendazole'),uses:[
+ {ar:'الديدان (الإسكارس، الشعرية، الأنكلستوما)',en:'Roundworm, whipworm, hookworm (off-label)',rows:[{age:[1,2],kind:'mg',dose:[200],n:1,nText:'جرعة واحدة فقط',every:'مرة واحدة',days:'جرعة واحدة'},{age:[2,ADULT],kind:'mg',dose:[400],n:1,nText:'جرعة واحدة فقط',every:'مرة واحدة',days:'جرعة واحدة'}]},
+ {ar:'الدودة الدبوسية',en:'Pinworm (off-label)',rows:[{age:[2,ADULT],kind:'mg',dose:[400],n:1,nText:'جرعة واحدة، تُكرر بعد أسبوعين',every:'مرة واحدة',days:'جرعة واحدة · تُكرر بعد أسبوعين'}]}]},
+{id:'Mebendazole',ar:'ميبيندازول',brand:'Vermox',alias:'فيرموكس vermox',route:'oral',strengths:'100',url:MS('mebendazole'),uses:[
+ {ar:'الدودة الدبوسية',en:'Pinworm',rows:[{age:[2,ADULT],kind:'mg',dose:[100],n:1,nText:'جرعة واحدة، تُكرر بعد 2–3 أسابيع',every:'مرة واحدة',days:'جرعة واحدة · تُكرر بعد 2–3 أسابيع'}]},
+ {ar:'الإسكارس والأنكلستوما والشعرية',en:'Roundworm, hookworm, whipworm',rows:[{age:[2,ADULT],kind:'mg',dose:[100],n:2,days:'3 أيام'}]}]},
+{id:'Nystatin',ar:'نيستاتين',brand:'Mycostatin',alias:'مايكوستاتين نستاتين mycostatin',route:'oral',url:MS('nystatin'),uses:[
+ {ar:'فطريات الفم (السلاق)',en:'Oral candidiasis (thrush)',info:'معلق 100,000 وحدة/mL. نصف الجرعة في كل جانب من الفم.',days:'يستمر 48 ساعة بعد زوال الأعراض',src:'FDA label (DailyMed)',rows:[{age:[0,1],kind:'mL',dose:[2],n:4},{age:[1,ADULT],kind:'mL',dose:[4,6],n:4}]}]},
+{id:'PenicillinV',name:'Penicillin V',ar:'بنسلين في (فينوكسي ميثيل)',alias:'بنسلين فاو اوسبن ospen pen vk phenoxymethylpenicillin',route:'oral',strengths:'125 250',url:MS('penicillin v potassium'),uses:[
+ {ar:'التهاب البلعوم بالعقديات',en:'Streptococcal pharyngitis',rows:[{w:[0,27],kind:'mg',dose:[250],n:[2,3],days:'10 أيام'},{w:[27,999],kind:'mg',dose:[500],n:[2,3],days:'10 أيام'}]},
+ {ar:'التهابات خفيفة إلى متوسطة',en:'Mild to moderate infections',rows:[{age:[0,12],kind:'kgday',dose:[25,50],n:[4,3],maxDay:3000}]}]},
+{id:'Flucloxacillin',ar:'فلوكلوكساسيلين',alias:'فلوكلوكس فلوكسابن floxapen fluclox',route:'oral',strengths:'125 250',src:'BNFc',url:'https://bnfc.nice.org.uk/drugs/flucloxacillin/',uses:[
+ {ar:'التهابات الجلد بالمكورات العنقودية',en:'Staphylococcal skin infections',info:'ليس في Medscape (غير متوفر في أمريكا): الجرعات من BNFc. يُعطى قبل الأكل بساعة.',rows:[{age:[M,2],kind:'mg',dose:[62.5,125],n:4},{age:[2,10],kind:'mg',dose:[125,250],n:4},{age:[10,ADULT],kind:'mg',dose:[250,500],n:4}]}]},
+{id:'Acyclovir',ar:'أسيكلوفير',brand:'Zovirax',alias:'زوفيراكس اسيكلوفير zovirax aciclovir',route:'oral',strengths:'200',url:MS('acyclovir'),uses:[
+ {ar:'جدري الماء',en:'Varicella (chickenpox)',info:'يُبدأ خلال 24 ساعة من ظهور الطفح.',rows:[{age:[2,ADULT],w:[0,40],kind:'kg',dose:[20],n:4,max:800,days:'5 أيام'},{w:[40,999],kind:'mg',dose:[800],n:4,days:'5 أيام'}]}]},
+{id:'Nitrofurantoin',ar:'نيتروفورانتوين',brand:'Furadantin',alias:'فورادانتين macrodantin furadantin',route:'oral',strengths:'25',url:MS('nitrofurantoin'),uses:[
+ {ar:'التهاب المثانة',en:'Uncomplicated UTI',info:'لا يصلح لالتهاب الكلى أو البول مع حرارة.',rows:[{age:[M,ADULT],kind:'kgday',dose:[5,7],n:4,maxDay:400,days:'7 أيام'}]},
+ {ar:'الوقاية من التهاب البول المتكرر',en:'UTI prophylaxis',rows:[{age:[M,ADULT],kind:'kg',dose:[1,2],n:1,max:100,every:'مرة ليلًا',days:'حسب الطبيب (عادة 6 أشهر ثم إعادة تقييم)'}]}]},
+{id:'Diphenhydramine',ar:'ديفينهيدرامين',brand:'Benadryl',alias:'بنادريل benadryl',route:'oral',strengths:'12.5',url:MS('diphenhydramine'),uses:[
+ {ar:'الحساسية والحكة',en:'Allergic reactions',info:'ممنوع تحت سنتين.',days:'عند الحاجة، حتى 7 أيام دون مراجعة الطبيب',src:'FDA OTC label',rows:[{age:[2,6],kind:'mg',dose:[6.25],n:6,nText:'عند الحاجة، حتى 6 مرات في اليوم',every:'كل 4–6 ساعات',maxDay:37.5},{age:[6,12],kind:'mg',dose:[12.5,25],n:6,nText:'عند الحاجة، حتى 6 مرات في اليوم',every:'كل 4–6 ساعات',maxDay:150},{age:[12,ADULT],kind:'mg',dose:[25,50],n:6,nText:'عند الحاجة، حتى 6 مرات في اليوم',every:'كل 4–6 ساعات',maxDay:300}]}]},
+{id:'Dexamethasone',ar:'ديكساميثازون شراب',alias:'ديكسا ديكادرون decadron',route:'oral',strengths:'0.5 1/1',url:MS('dexamethasone'),uses:[
+ {ar:'الخانوق (Croup)',en:'Croup (off-label)',rows:[{kind:'kg',dose:[0.15,0.6],n:1,max:16,nText:'جرعة واحدة',every:'مرة واحدة',days:'جرعة واحدة'}]},
+ {ar:'نوبة الربو',en:'Asthma exacerbation (off-label)',rows:[{kind:'kg',dose:[0.6],n:1,max:16,days:'1–2 يوم'}]}]},
+{id:'Omeprazole',ar:'أوميبرازول معلق',alias:'لوسك اوميز losec omez prilosec',route:'oral',strengths:'2/1',url:MS('omeprazole'),uses:[
+ {ar:'الارتجاع والتهاب المريء',en:'GERD / erosive esophagitis',info:'يُعطى قبل الأكل بـ 30 دقيقة. المعلق 2 mg/mL يُحضَّر في الصيدلية.',days:'4–8 أسابيع',src:'FDA label',rows:[{age:[1,ADULT],w:[5,10],kind:'mg',dose:[5],n:1},{age:[1,ADULT],w:[10,20],kind:'mg',dose:[10],n:1},{age:[1,ADULT],w:[20,999],kind:'mg',dose:[20],n:1}]}]},
+{id:'Valproate',ar:'فالبروات الصوديوم',brand:'Depakine',alias:'ديباكين ديباكين depakine depakote valproic',route:'oral',strengths:'200',url:MS('valproic acid'),uses:[
+ {ar:'الصرع (جرعة البداية)',en:'Epilepsy (starting dose)',info:'تُزاد 5–10 mg/kg/day كل أسبوع حتى السيطرة (حد أقصى 60 mg/kg/day). افحص الكبد. تجنّب تحت سنتين إن أمكن.',days:'علاج مستمر بإشراف طبيب الأعصاب',src:'Medscape',rows:[{age:[2,ADULT],kind:'kgday',dose:[10,15],n:[2,3]}]}]},
+{id:'Carbamazepine',ar:'كاربامازيبين',brand:'Tegretol',alias:'تجريتول تيجريتول tegretol',route:'oral',strengths:'100',url:MS('carbamazepine'),uses:[
+ {ar:'الصرع (جرعة البداية)',en:'Epilepsy (starting dose)',info:'المعلق يُقسَّم على 4 جرعات. تُزاد تدريجيًا كل أسبوع.',days:'علاج مستمر بإشراف طبيب الأعصاب',src:'Medscape',rows:[{age:[0,6],kind:'kgday',dose:[10,20],n:4},{age:[6,13],kind:'mgday',dose:[200],n:4}]}]},
+{id:'Phenobarbital',ar:'فينوباربيتال شراب',alias:'لومينال luminal gardenal',route:'oral',strengths:'20',url:MS('phenobarbital'),uses:[
+ {ar:'الصرع (جرعة الاستمرار)',en:'Seizures, maintenance',days:'علاج مستمر بإشراف طبيب الأعصاب',src:'Medscape',rows:[{age:[0,1],kind:'kgday',dose:[5,6],n:[1,2]},{age:[1,6],kind:'kgday',dose:[6,8],n:[1,2]},{age:[6,13],kind:'kgday',dose:[4,6],n:[1,2]}]}]},
+{id:'Furosemide',ar:'فوروسيمايد شراب',alias:'لازكس lasix',route:'oral',strengths:'10/1',url:MS('furosemide'),uses:[
+ {ar:'الوذمة (احتباس السوائل)',en:'Edema',days:'حسب الحالة وتقييم الطبيب',src:'Medscape',rows:[{kind:'kg',dose:[1,2],n:[2,1],note:'تُزاد 1–2 mg/kg بعد 6–8 ساعات عند الحاجة؛ لا تتجاوز 6 mg/kg للجرعة.'}]}]},
+{id:'Zinc',ar:'زنك (للإسهال)',alias:'زنك zinc',route:'oral',strengths:'20',src:'WHO',url:'https://www.who.int/publications/i/item/9241593180',uses:[
+ {ar:'الإسهال الحاد عند الأطفال',en:'Acute diarrhea (WHO)',info:'مع محلول الإرواء (ORS). ليس في Medscape: الجرعة من WHO/UNICEF.',days:'10–14 يومًا',src:'WHO/UNICEF 2004',url:'https://www.who.int/publications/i/item/9241593180',rows:[{age:[0,0.5],kind:'mg',dose:[10],n:1},{age:[0.5,ADULT],kind:'mg',dose:[20],n:1}]}]},
+{id:'Ciprofloxacin',ar:'سيبروفلوكساسين معلق',alias:'سيبرو سيبروباي ciprobay cipro',route:'oral',strengths:'250',url:MS('ciprofloxacin'),uses:[
+ {ar:'التهاب الكلى أو البول المعقد',en:'Complicated UTI / pyelonephritis',info:'ليس الخيار الأول عند الأطفال (أثر على المفاصل).',rows:[{age:[1,18],kind:'kg',dose:[10,20],n:2,max:750,days:'10–21 يومًا'}]}]},
+
+// Injections
+{id:'Ampicillin',ar:'أمبيسيلين',alias:'امبيسيلين بنتركس penbritin',route:'iv',vials:'250+5=50 500+5=100 1000+10=100',url:MS('ampicillin'),uses:[
+ {ar:'التهابات خفيفة إلى متوسطة',en:'Mild to moderate infections',rows:[{age:[M,ADULT],kind:'kgday',dose:[100,200],n:4}]},
+ {ar:'التهابات شديدة والسحايا',en:'Severe infections / meningitis',rows:[{age:[M,ADULT],kind:'kgday',dose:[300,400],n:[6,4],maxDay:12000}]}]},
+{id:'AmpSulbactam',name:'Ampicillin/Sulbactam',ar:'أمبيسيلين مع سولباكتام',brand:'Unasyn',alias:'يوناسين unasyn sulbactam',combo:true,route:'iv',vials:'1500+3.2=375 3000+6.4=375',url:MS('ampicillin sulbactam'),uses:[
+ {ar:'التهابات الجلد',en:'Skin infections',info:'الجرعة على المجموع (أمبيسيلين + سولباكتام). من سنة فأكثر.',rows:[{age:[1,ADULT],w:[0,40],kind:'kgday',dose:[300],n:4,maxDay:12000,days:'حتى 14 يومًا'}]}]},
+{id:'PipTazo',name:'Piperacillin/Tazobactam',ar:'بيبراسيلين مع تازوباكتام',brand:'Tazocin',alias:'تازوسين tazocin zosyn piperacillin',combo:true,route:'iv',vials:'2250+10=200 4500+20=200',url:MS('piperacillin tazobactam'),uses:[
+ {ar:'التهاب البطن والزائدة المنفجرة',en:'Appendicitis / peritonitis',info:'الجرعة على البيبراسيلين. التركيز ≈ 200 mg بيبراسيلين/mL.',rows:[{age:[2*M,9*M],kind:'kg',dose:[80],n:3,max:4000},{age:[9*M,ADULT],w:[0,40],kind:'kg',dose:[100],n:3,max:4000}]},
+ {ar:'التهاب رئوي مكتسب في المستشفى',en:'Nosocomial pneumonia',info:'الجرعة على البيبراسيلين.',rows:[{age:[2*M,9*M],kind:'kg',dose:[80],n:4,max:4000},{age:[9*M,ADULT],w:[0,40],kind:'kg',dose:[100],n:4,max:4000,days:'7–14 يومًا'}]}]},
+{id:'Ceftazidime',ar:'سيفتازيديم',alias:'فورتم fortum fortaz',route:'iv',vials:'500+5=100 1000+10=100 2000+10=180',url:MS('ceftazidime'),uses:[
+ {ar:'الالتهابات الحساسة (منها السودوموناس)',en:'Susceptible infections',rows:[{age:[M,13],kind:'kg',dose:[30,50],n:3,maxDay:6000}]}]},
+{id:'ClindamycinIV',ar:'كلينداميسين حقن',alias:'دالاسين dalacin cleocin',route:'iv',vials:'300/2 600/4',url:MS('clindamycin'),uses:[
+ {ar:'التهابات شديدة',en:'Serious infections',rows:[{age:[M,ADULT],kind:'kgday',dose:[20,40],n:[3,4],maxDay:2700}]}]},
+{id:'MetronidazoleIV',ar:'ميترونيدازول تسريب',alias:'فلاجيل flagyl',route:'iv',vials:'500/100',url:MS('metronidazole'),uses:[
+ {ar:'التهابات اللاهوائيات',en:'Anaerobic infections',info:'محلول جاهز 5 mg/mL، يُسرَّب خلال 30–60 دقيقة.',rows:[{age:[M,ADULT],kind:'kgday',dose:[30],n:[3,4],maxDay:4000}]}]},
+{id:'AcyclovirIV',ar:'أسيكلوفير حقن',alias:'زوفيراكس zovirax',route:'iv',vials:'250+10=25 500+20=25',url:MS('acyclovir'),uses:[
+ {ar:'التهاب الدماغ بالهربس',en:'HSV encephalitis',info:'يُخفَّف إلى 7 mg/mL أو أقل ويُسرَّب خلال ساعة. اسقِ الطفل جيدًا.',rows:[{age:[3*M,12],kind:'kg',dose:[20],n:3,days:'21 يومًا'},{age:[12,ADULT],kind:'kg',dose:[10],n:3,days:'14–21 يومًا'}]},
+ {ar:'جدري الماء عند ضعيف المناعة',en:'Varicella, immunocompromised',rows:[{age:[0,12],kind:'kg',dose:[10],n:3,days:'7–10 أيام'},{age:[12,ADULT],kind:'kg',dose:[10],n:3,days:'7 أيام'}]}]},
+{id:'ParacetamolIV',ar:'باراسيتامول تسريب',alias:'بيرفالجان perfalgan ofirmev',route:'iv',vials:'1000/100',url:MS('acetaminophen intravenous'),uses:[
+ {ar:'الحرارة والألم',en:'Fever & pain',info:'محلول 10 mg/mL، يُسرَّب خلال 15 دقيقة.',days:'حتى يمكن الإعطاء بالفم',src:'FDA label',rows:[{age:[2,13],kind:'kg',dose:[15],n:4,maxDayKg:75,max:750},{age:[13,ADULT],w:[0,50],kind:'kg',dose:[15],n:4,maxDayKg:75,max:750},{age:[13,ADULT],w:[50,999],kind:'mg',dose:[1000],n:4,maxDay:4000}]}]},
+{id:'DexamethasoneIV',ar:'ديكساميثازون حقن',alias:'ديكادرون decadron',route:'iv',vials:'8/2',url:MS('dexamethasone'),uses:[
+ {ar:'الخانوق (Croup)',en:'Croup (off-label)',rows:[{kind:'kg',dose:[0.6],n:1,max:16,nText:'جرعة واحدة',every:'مرة واحدة',days:'جرعة واحدة'}]},
+ {ar:'مساعد في سحايا المستدمية/الرئوية',en:'Bacterial meningitis, adjunct',info:'تُعطى قبل أول جرعة مضاد حيوي أو معها.',rows:[{kind:'kg',dose:[0.15],n:4,max:10,days:'2–4 أيام'}]}]},
+{id:'MethylprednisoloneIV',ar:'ميثيل بريدنيزولون',brand:'Solu-Medrol',alias:'سولوميدرول solumedrol',route:'iv',vials:'40+1=40 125+2=62.5',url:MS('methylprednisolone'),uses:[
+ {ar:'نوبة الربو الشديدة',en:'Acute asthma',days:'3–10 أيام (ثم بالفم)',src:'NHLBI EPR-3',rows:[{kind:'kgday',dose:[1,2],n:2,maxDay:60}]}]},
+{id:'OndansetronIV',ar:'أوندانسيترون حقن',alias:'زوفران zofran',route:'iv',vials:'4/2 8/4',url:MS('ondansetron'),uses:[
+ {ar:'غثيان العلاج الكيماوي',en:'Chemotherapy-induced nausea',rows:[{age:[0.5,ADULT],kind:'kg',dose:[0.15],n:3,max:16,days:'يوم الكيماوي ويوم إلى يومين بعده'}]},
+ {ar:'غثيان ما بعد العمليات',en:'Postoperative nausea',rows:[{age:[M,ADULT],w:[0,40],kind:'kg',dose:[0.1],n:1,nText:'جرعة واحدة',every:'مرة واحدة',days:'جرعة واحدة'},{age:[M,ADULT],w:[40,999],kind:'mg',dose:[4],n:1,nText:'جرعة واحدة',every:'مرة واحدة',days:'جرعة واحدة'}]}]},
+{id:'Phenytoin',ar:'فينيتوين حقن',alias:'ابانوتين ديلانتين epanutin dilantin',route:'iv',vials:'250/5',url:MS('phenytoin'),uses:[
+ {ar:'نوبة صرع مستمرة (جرعة تحميل)',en:'Status epilepticus, loading',info:'سرعة لا تتجاوز 1 mg/kg/دقيقة (حد 50 mg/دقيقة) مع مراقبة القلب. يُخفف بالملح فقط.',days:'جرعة تحميل واحدة ثم جرعات استمرار',src:'Medscape',rows:[{kind:'kg',dose:[20],n:1,max:1500,nText:'جرعة واحدة',every:'مرة واحدة'}]}]},
+{id:'LevetiracetamIV',ar:'ليفيتيراسيتام حقن',alias:'كيبرا keppra',route:'iv',vials:'500/5',url:MS('levetiracetam'),uses:[
+ {ar:'نوبة صرع مستمرة (جرعة تحميل)',en:'Status epilepticus, loading (off-label)',info:'تُسرَّب خلال 10–15 دقيقة.',days:'جرعة واحدة ثم جرعات استمرار',src:'AES 2016 · ESETT',rows:[{kind:'kg',dose:[60],n:1,max:4500,nText:'جرعة واحدة',every:'مرة واحدة'}]}]},
+{id:'FurosemideIV',ar:'فوروسيمايد حقن',alias:'لازكس lasix',route:'iv',vials:'20/2',url:MS('furosemide'),uses:[
+ {ar:'الوذمة',en:'Edema',days:'حسب الحالة وتقييم الطبيب',src:'Medscape',rows:[{kind:'kg',dose:[1],n:[2,1],note:'تُزاد 1 mg/kg بعد ساعتين على الأقل عند الحاجة؛ لا تتجاوز 6 mg/kg للجرعة.'}]}]},
+{id:'CiprofloxacinIV',ar:'سيبروفلوكساسين تسريب',alias:'سيبرو cipro',route:'iv',vials:'200/100 400/200',url:MS('ciprofloxacin'),uses:[
+ {ar:'التهاب الكلى أو البول المعقد',en:'Complicated UTI / pyelonephritis',info:'محلول 2 mg/mL، يُسرَّب خلال 60 دقيقة.',rows:[{age:[1,18],kind:'kg',dose:[6,10],n:3,max:400,days:'10–21 يومًا'}]}]},
+{id:'Adrenaline',im:true,ar:'أدرينالين (عضلي)',brand:'Epinephrine',alias:'ابينفرين ادرينالين epinephrine adrenaline',route:'iv',vials:'1/1',url:MS('epinephrine'),uses:[
+ {ar:'الصدمة التحسسية (في العضل)',en:'Anaphylaxis, IM',info:'في العضل (الفخذ الخارجي)، تركيز 1 mg/mL (1:1000). تُكرر كل 5–15 دقيقة عند الحاجة.',days:'تُكرر كل 5–15 دقيقة حسب الاستجابة',src:'Medscape',rows:[{age:[0,12],kind:'kg',dose:[0.01],n:1,max:0.3,nText:'جرعة، تُكرر عند الحاجة',every:'كل 5–15 دقيقة'},{age:[12,ADULT],kind:'kg',dose:[0.01],n:1,max:0.5,nText:'جرعة، تُكرر عند الحاجة',every:'كل 5–15 دقيقة'}]}]}
+]
+// IV vials for the drugs that were already in the app (FDA labels; direct IV reconstitution)
+const VIALS={Ceftriaxone:'250+2.4=100 500+4.8=100 1000+9.6=100 2000+19.2=100',Cefotaxime:'500+10=50 1000+10=95 2000+10=180',Cefazolin:'500+5=100 1000+10=100',Cefepime:'500+5=100 1000+10=100 2000+10=160',Meropenem:'500+10=50 1000+20=50',Vancomycin:'500+10=50 1000+20=50',Gentamicin:'20/2 80/2',Amikacin:'100/2 500/2'}
+
+const DOSES=[...A,...B,...N]
 // Treatment duration by cause, for conditions where the Medscape drug page gives none. Read 2026-12-07.
 // Each cause: {ar, days (Arabic; first clause before "·" feeds the English line), src, url}
 const U={
@@ -401,6 +494,137 @@ for(const d of DOSES)for(const u of d.uses){
  if(d.id==='Prednisolone'&&u.en==='Inflammation'){u.days='حسب الحالة · لا حاجة للتخفيض التدريجي إن كانت المدة أقل من 14 يومًا';u.src='BNFc'}
 }
 
+// v18: vials for the older injections, durations by cause for the new drugs, and a short "what is this disease" note.
+for(const d of DOSES)if(VIALS[d.id])d.vials=VIALS[d.id]
+Object.assign(CAUSES,{
+ 'Cotrimoxazole|Urinary tract infection':[O.cystitis,C.utiLow],
+ 'Nitrofurantoin|Uncomplicated UTI':[O.cystitis],
+ 'PenicillinV|Mild to moderate infections':[O.strep,O.dental,C.cellulitis],
+ 'Flucloxacillin|Staphylococcal skin infections':[O.impetigo,C.cellulitis,O.abscess],
+ 'Cephalexin|Skin and skin structure infections':[C.cellulitis,O.impetigo,O.abscess],
+ 'Cephalexin|Genitourinary tract infections':[O.cystitis,C.utiLow],
+ 'Cephalexin|Bone infections':[C.osteo,C.arthritis],
+ 'Cephalexin|Respiratory tract infections':[O.strep,O.cap],
+ 'Ampicillin|Mild to moderate infections':[O.cap,C.utiLow,C.capHosp],
+ 'Ampicillin|Severe infections / meningitis':[C.menGBS,C.menUnk,C.capHosp,C.ieStrep],
+ 'AmpSulbactam|Skin infections':[C.cellulitis,C.cssti,C.iai],
+ 'PipTazo|Appendicitis / peritonitis':[C.iai],
+ 'Ceftazidime|Susceptible infections':[C.utiHigh,C.gnb,C.menGN,C.capHosp],
+ 'ClindamycinIV|Serious infections':[C.cellulitis,C.cssti,C.osteo,C.arthritis,C.capHosp,C.iai],
+ 'MetronidazoleIV|Anaerobic infections':[C.iai],
+ 'Ciprofloxacin|Complicated UTI / pyelonephritis':[C.utiLow,C.utiHigh],
+ 'CiprofloxacinIV|Complicated UTI / pyelonephritis':[C.utiLow,C.utiHigh]
+})
+for(const d of DOSES)for(const u of d.uses){const c=CAUSES[d.id+'|'+u.en];if(c&&!u.causes)u.causes=c}
+
+// Short plain explanation of each disease, shown under the result.
+const ABOUT={
+ fever:'ارتفاع حرارة الجسم فوق 38°C، وغالبًا سببه عدوى فيروسية. الخافض يريّح الطفل ولا يعالج السبب.',
+ pain:'ألم من صداع أو أسنان أو أذن أو بعد إصابة. المسكّن يخففه حتى يزول سببه.',
+ jia:'التهاب مزمن في مفاصل الطفل (تورم وألم وتيبّس صباحي) لأكثر من 6 أسابيع، سببه خلل مناعي.',
+ aom:'عدوى بكتيرية خلف طبلة الأذن بعد الزكام غالبًا: ألم أذن وحرارة وانتفاخ الطبلة.',
+ aomRec:'التهاب أذن يتكرر (3 مرات في 6 أشهر) أو لا يتحسن بعد 48–72 ساعة من العلاج الأول.',
+ strep:'التهاب الحلق واللوزتين ببكتيريا العقديات: حرارة وألم بلع وصديد على اللوزتين بدون كحة. يُعالج 10 أيام لمنع الحمى الروماتيزمية.',
+ throat:'التهاب الحلق واللوزتين: أغلبه فيروسي، والبكتيري (العقديات) يحتاج مضادًا حيويًا.',
+ sinus:'عدوى بكتيرية في الجيوب الأنفية: زكام أو إفرازات أكثر من 10 أيام، أو يسوء بعد تحسن، أو حرارة عالية مع إفرازات صديدية.',
+ cap:'التهاب رئوي اكتسبه الطفل خارج المستشفى: حرارة وكحة وسرعة تنفس، وأحيانًا ألم صدر.',
+ lrti:'عدوى في القصبات أو الرئة (الجهاز التنفسي السفلي): كحة وبلغم وحرارة وأحيانًا ضيق نفس.',
+ bronchitis:'التهاب القصبات الهوائية: كحة تستمر 1–3 أسابيع، وأغلبه فيروسي لا يحتاج مضادًا حيويًا.',
+ cellulitis:'عدوى بكتيرية في الجلد وتحته: احمرار وسخونة وتورم وألم ينتشر.',
+ impetigo:'عدوى جلدية سطحية معدية (عنقوديات أو عقديات): فقاعات أو قشور عسلية حول الأنف والفم.',
+ abscess:'تجمع صديد تحت الجلد (دمل). العلاج الأساسي فتحه وتصريفه، والمضاد يساعد.',
+ skin:'عدوى بكتيرية في الجلد مثل الدمامل والقوباء والتهاب النسيج الخلوي.',
+ cssti:'عدوى جلدية عميقة أو واسعة (أو MRSA) تحتاج دخول المستشفى وعلاجًا بالوريد.',
+ cystitis:'التهاب المثانة: حرقان وكثرة تبول بدون حرارة عالية.',
+ uti:'التهاب المسالك البولية: حرقان وكثرة تبول، ومع الحرارة قد يكون وصل للكلى.',
+ pyelo:'التهاب الكلى (بول مع حرارة): حرارة وألم خاصرة وقيء، وعند الرضيع حرارة فقط.',
+ utiProph:'وقاية للطفل الذي يتكرر عنده التهاب البول أو عنده ارتجاع بولي.',
+ bite:'جرح من عضة كلب أو قطة، معرض لعدوى بكتيريا الفم. نظّف الجرح وراجع التطعيم ضد الكزاز والسعار.',
+ catScratch:'عدوى بكتيريا بارتونيلا بعد خدش قطة: تضخم غدة لمفاوية قرب الخدش وحرارة خفيفة.',
+ rhinitis:'حساسية الأنف: عطاس وسيلان وحكة وانسداد بعد التعرض للغبار أو حبوب اللقاح.',
+ urticaria:'الشرى: طفح أحمر بارز مع حكة شديدة يظهر ويختفي، سببه حساسية من أكل أو دواء أو فيروس.',
+ pruritus:'حكة الجلد من حساسية أو إكزيما أو لدغة حشرة.',
+ allergy:'تفاعل حساسية: حكة أو طفح أو عطاس. أي تورم في الوجه أو ضيق نفس طوارئ.',
+ anxiety:'قلق وتوتر زائد يؤثر على نوم الطفل ويومه، ويحتاج تقييم الطبيب.',
+ sedation:'تهدئة الطفل قبل عملية أو إجراء طبي.',
+ cough:'كحة من زكام أو تهيج الحلق. أغلبها تزول وحدها خلال 1–3 أسابيع.',
+ amoeba:'الزحار الأميبي: طفيل في الأمعاء يسبب إسهالًا مع دم ومخاط ومغص.',
+ giardia:'طفيل الجيارديا في الأمعاء: إسهال دهني كريه وانتفاخ ومغص، ينتقل بالماء الملوث.',
+ parasiteDiarrhea:'إسهال سببه طفيل (جيارديا أو كريبتوسبوريديوم) من ماء أو أكل ملوث.',
+ anaerobe:'عدوى ببكتيريا تعيش بدون أكسجين، مثل خراجات البطن والأسنان.',
+ cdiff:'التهاب القولون ببكتيريا كلوستريديوم ديفيسيل بعد المضادات الحيوية: إسهال مائي متكرر.',
+ hpylori:'بكتيريا في المعدة تسبب التهابها وقرحة: ألم أعلى البطن وغثيان.',
+ asthma:'نوبة ربو: ضيق القصبات مع صفير وكحة وضيق نفس. الكورتيزون يخفف الالتهاب.',
+ croup:'الخانوق: فيروس يورّم الحنجرة، فتظهر كحة تشبه نباح الكلب وصوت عند الشهيق، غالبًا ليلًا.',
+ inflammation:'حالات التهابية أو مناعية تحتاج كورتيزون حسب تشخيص الطبيب.',
+ nephrotic:'المتلازمة الكلوية: الكلى تسرّب البروتين في البول، فيظهر تورم حول العين والجسم.',
+ thrush:'فطريات الفم (السلاق): بقع بيضاء على اللسان والخد لا تزول بالمسح.',
+ esoCandida:'فطريات المريء: ألم أو صعوبة في البلع، غالبًا عند ضعيف المناعة.',
+ candidemia:'فطريات الكانديدا في الدم أو الأعضاء، عدوى خطيرة عند الخدج وضعيفي المناعة.',
+ seizure:'الصرع: نوبات تشنج متكررة من نشاط كهربائي زائد في الدماغ.',
+ status:'نوبة تشنج تستمر أكثر من 5 دقائق أو تتكرر دون إفاقة. حالة طوارئ.',
+ flu:'الإنفلونزا: فيروس يسبب حرارة عالية مفاجئة وآلام جسم وكحة.',
+ fluProph:'وقاية من الإنفلونزا بعد مخالطة مريض، لمن هو معرض للمضاعفات.',
+ typhoid:'حمى التيفوئيد: عدوى سالمونيلا من ماء أو أكل ملوث، حرارة تتصاعد مع ألم بطن.',
+ pertussis:'السعال الديكي: نوبات كحة شديدة متتالية يليها شهيق بصوت، وخطير عند الرضع.',
+ gerd:'الارتجاع: رجوع حمض المعدة إلى المريء، فيظهر قيء متكرر أو حرقة أو رفض للرضاعة.',
+ ulcer:'قرحة المعدة أو الاثني عشر: ألم أعلى البطن يتحسن أو يسوء مع الأكل.',
+ gastroparesis:'بطء تفريغ المعدة: شبع سريع وغثيان وقيء بعد الأكل.',
+ gastro:'التهاب المعدة والأمعاء: قيء وإسهال، غالبًا فيروسي. الأهم تعويض السوائل.',
+ diarrhea:'إسهال حاد (3 مرات أو أكثر في اليوم). الأهم محلول الإرواء، والزنك يقصّر المدة.',
+ cinv:'غثيان وقيء بسبب العلاج الكيماوي.',
+ ponv:'غثيان وقيء بعد التخدير والعمليات.',
+ constipation:'الإمساك: براز قاسٍ أو أقل من 3 مرات في الأسبوع، مع ألم عند الإخراج.',
+ gas:'غازات وانتفاخ ومغص عند الرضع والأطفال.',
+ worms:'ديدان معوية (إسكارس، أنكلستوما، شعرية) تنتقل بالتربة والأكل الملوث: ألم بطن، فقر دم، ضعف نمو.',
+ pinworm:'الدودة الدبوسية: حكة حول فتحة الشرج ليلًا. عالج كل العائلة واغسل الملابس والأغطية.',
+ varicella:'جدري الماء: حرارة وحبوب مائية تنتشر في الجسم مع حكة. معدٍ حتى تتقشر كل الحبوب.',
+ hsvEnceph:'التهاب الدماغ بفيروس الهربس: حرارة وتشنجات وتغير الوعي. حالة طارئة.',
+ shigella:'الزحار البكتيري (شيغيلا): إسهال مع دم وحرارة ومغص.',
+ edema:'الوذمة: احتباس سوائل يسبب تورمًا في الجسم أو الرئة، من القلب أو الكلى أو الكبد.',
+ anaphylaxis:'صدمة تحسسية: تورم الوجه والحلق، ضيق نفس، طفح، هبوط ضغط بعد التعرض لمسبب. الأدرينالين أولًا ثم الإسعاف.',
+ meningitis:'التهاب السحايا (أغشية الدماغ): حرارة وصداع وتيبّس رقبة وقيء، وعند الرضيع خمول وانتفاخ اليافوخ. طوارئ.',
+ meningococcal:'تسمم دم بالمكورات السحائية: حرارة مع طفح لا يختفي بالضغط. يتدهور بسرعة.',
+ sepsis:'تسمم الدم: عدوى منتشرة في الدم تسبب حرارة أو برودة، سرعة قلب، خمول. طوارئ.',
+ bacteremia:'بكتيريا في الدم تظهر في مزرعة الدم، وتحتاج علاجًا بالوريد.',
+ epiglottitis:'التهاب لسان المزمار: حرارة وسيلان لعاب وصعوبة بلع وتنفس. طوارئ، لا تفحص الحلق.',
+ neutropenia:'حرارة عند طفل كريات الدم البيضاء عنده منخفضة (بعد الكيماوي غالبًا). طوارئ.',
+ iai:'التهاب داخل البطن، مثل الزائدة المنفجرة أو التهاب البريتون، بعد الجراحة أو التصريف.',
+ osteo:'التهاب العظم والنقي: ألم وتورم في العظم مع حرارة، والطفل يرفض استعمال الطرف.',
+ arthritis:'التهاب المفصل الصديدي: مفصل متورم حار مؤلم مع حرارة. طوارئ عظام.',
+ endocarditis:'التهاب الشغاف: عدوى على صمامات القلب، حرارة مستمرة ونفخة قلبية.',
+ dental:'خراج أو التهاب في السن واللثة. لازم علاج السن نفسه عند طبيب الأسنان.',
+ lyme:'داء لايم: عدوى من لدغة القراد، طفح دائري يتسع حول اللدغة.',
+ empyema:'تجمع صديد حول الرئة بعد التهاب رئوي، يحتاج تصريفًا.',
+ proph:'جرعة وقائية قبل العملية لمنع عدوى الجرح.',
+ nosocomial:'التهاب رئوي يصيب الطفل بعد 48 ساعة من دخول المستشفى، بجراثيم أكثر مقاومة.',
+ staph:'عدوى جلدية بالمكورات العنقودية: دمامل أو قوباء أو التهاب نسيج.',
+ general:'عدوى بكتيرية حساسة لهذا المضاد حسب المزرعة وتشخيص الطبيب.'
+}
+const ABOUT_MAP=[
+ [/تسمم دم بالمكورات السحائية/,'meningococcal'],[/^Meningitis|Bacterial meningitis|سحايا/i,'meningitis'],[/Sepsis|Septicemia/i,'sepsis'],[/Pain & fever|Fever & pain|^حرارة$|^Fever$/,'fever'],[/^ألم$|^Pain$/,'pain'],
+ [/arthritis, juvenile|Juvenile/i,'jia'],[/Recurrent/i,'aomRec'],[/otitis|الأذن/i,'aom'],[/Streptococcal|بالعقديات|Strep/i,'strep'],
+ [/Pharyngitis|tonsillitis/i,'throat'],[/sinusitis|الجيوب/i,'sinus'],[/Nosocomial/i,'nosocomial'],[/تقيح الجنب|empyema/i,'empyema'],[/pneumonia|رئوي/i,'cap'],
+ [/Lower respiratory|Respiratory tract|ENT/i,'lrti'],[/bronchitis/i,'bronchitis'],[/Bronchospasm|asthma/i,'asthma'],[/Croup/i,'croup'],
+ [/سيلوليتس|cellulitis/i,'cellulitis'],[/القوباء|Impetigo/i,'impetigo'],[/خراج جلدي/,'abscess'],[/أسنان/,'dental'],[/Staphylococcal/i,'staph'],
+ [/جلد معقد|Complicated skin/i,'cssti'],[/skin/i,'skin'],[/prophylaxis/i,'utiProph'],[/المثانة|Uncomplicated UTI|cystitis/i,'cystitis'],[/بولي|pyelo/i,'pyelo'],
+ [/UTI|Urinary|Genitourinary/i,'uti'],[/bite/i,'bite'],[/Cat scratch/i,'catScratch'],[/rhinitis|حساسية الأنف/i,'rhinitis'],[/Urticaria|الشرى/i,'urticaria'],[/Pruritus/i,'pruritus'],
+ [/Allergic/i,'allergy'],[/Anxiety/i,'anxiety'],[/sedation/i,'sedation'],[/Cough/i,'cough'],[/Amebiasis/i,'amoeba'],[/Giardiasis/i,'giardia'],
+ [/Giardia\/Crypto/i,'parasiteDiarrhea'],[/C\. difficile/i,'cdiff'],[/pylori/i,'hpylori'],[/Anaerobic|Appendicitis|intra-abdominal|البطن المعقد/i,'iai'],
+ [/Nephrotic/i,'nephrotic'],[/Inflammation/i,'inflammation'],[/Oropharyngeal|thrush/i,'thrush'],[/Esophageal candid/i,'esoCandida'],[/Candida|فطريات الدم/i,'candidemia'],
+ [/Status epilepticus/i,'status'],[/seizure|Epilepsy/i,'seizure'],[/Influenza A and B prophylaxis/i,'fluProph'],[/Influenza/i,'flu'],[/typhoid|التيفوئيد/i,'typhoid'],
+ [/Pertussis|السعال الديكي/i,'pertussis'],[/GERD|reflux/i,'gerd'],[/ulcer/i,'ulcer'],[/gastroparesis/i,'gastroparesis'],[/gastroenteritis/i,'gastro'],
+ [/Acute diarrhea/i,'diarrhea'],[/Chemotherapy/i,'cinv'],[/Postoperative/i,'ponv'],[/Constipation/i,'constipation'],[/Gas/i,'gas'],[/Pinworm/i,'pinworm'],
+ [/Roundworm/i,'worms'],[/Varicella/i,'varicella'],[/HSV/i,'hsvEnceph'],[/Shigellosis/i,'shigella'],[/Edema/i,'edema'],[/Anaphylaxis/i,'anaphylaxis'],
+ [/Sepsis|Septicemia/i,'sepsis'],[/تجرثم/,'bacteremia'],[/Epiglottitis/i,'epiglottitis'],[/neutropenia/i,'neutropenia'],[/العظم|Bone/i,'osteo'],
+ [/المفصل/,'arthritis'],[/الشغاف|endocarditis/i,'endocarditis'],[/لايم/,'lyme'],[/وقاية قبل العمليات/,'proph']
+]
+function aboutOf(s){for(const [re,k] of ABOUT_MAP)if(re.test(s))return ABOUT[k];return ''}
+for(const d of DOSES)for(const u of d.uses){
+ u.about=aboutOf(u.en)||aboutOf(u.ar)||ABOUT.general
+ for(const c of u.causes||[])if(!c.about)c.about=aboutOf(c.ar)
+}
+
 const $=s=>document.querySelector(s),out=$('#result'),form=$('form')
 let offer,intravenous=false,selected=null,lastText=''
 const field=(id,t,extra='')=>'<label>'+t+'<input maxlength="16" inputmode="decimal" enterkeyhint="next" placeholder="—" id="'+id+'"'+extra+'></label>'
@@ -424,7 +648,7 @@ const fml=x=>String(x>=10?round(x,1):round(x,2))
 const range=(a,b,fn)=>Math.abs(a-b)<1e-9?fn(a):fn(a)+'–'+fn(b)
 function measurable(ml){const step=ml<1?0.05:ml<10?0.1:0.5;return round(Math.round(ml/step)*step,2)}
 const normalize=v=>v.toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ٟـ]/g,'').trim()
-const title=d=>(d.brand?d.brand+' · ':'')+d.id+' '+(d.route==='iv'?'IV':'Syrup')
+const title=d=>(d.brand?d.brand+' · ':'')+(d.name||d.id.replace(/IV$/,''))+' '+(d.route==='iv'?(d.im?'IM':'IV'):'Syrup')
 const timesText=n=>n===1?'مرة واحدة في اليوم':n===2?'مرتين في اليوم':n+' مرات في اليوم'
 const everyText=n=>'كل '+f(24/n)+(24/n<=10&&24/n>=3?' ساعات':' ساعة')
 
@@ -434,7 +658,7 @@ $('#fields').innerHTML=`
 <div id="picker"><label for="finder">اسم الدواء</label><input type="search" id="finder" enterkeyhint="search" placeholder="ابحث بالاسم العربي أو الإنجليزي أو التجاري"><div id="choices"></div></div>
 <div id="details" hidden>
 <label>الحالة (حسب Medscape)<select id="use"></select></label><p id="useInfo"></p><label id="causeBox" hidden>السبب (لتحديد مدة العلاج)<select id="cause"></select></label><label id="freqBox" hidden>عدد الجرعات في اليوم (حسب Medscape)<select id="freq"></select></label>
-<div id="strengthBox"><label>تركيز العبوة بعد التحضير<select id="strength"></select></label><div id="manual" class="row" hidden>${field('mg','المادة الفعالة (mg)')}${field('ml','في حجم (mL)')}</div></div>
+<div id="strengthBox"><label><span id="strengthLabel">تركيز العبوة بعد التحضير</span><select id="strength"></select></label><div id="manual" class="row" hidden>${field('mg','المادة الفعالة (mg)')}${field('ml','في حجم (mL)')}</div></div>
 <div class="row">${field('w','وزن الطفل (kg)')}<div class="age" style="flex:1.3">${field('years','العمر (اختياري)',' inputmode="numeric"')}<label>الوحدة<select id="ageUnit"><option value="y">سنة</option><option value="m">شهر</option></select></label></div></div>
 <div id="ageOption"><label><input type="checkbox" id="unknown"> لا أعرف الوزن (تقدير من العمر)</label><small id="estimate" aria-live="polite"></small></div>
 <div id="ivVolume" hidden><label><input id="volumeToggle" type="checkbox"> احسب أيضًا حجم محلول التسريب</label><div id="finalField" hidden>${field('conc','التركيز النهائي في كيس أو محقنة التسريب (mg/mL)')}</div></div>
@@ -471,6 +695,11 @@ function weightMode(){
 $('#unknown').onchange=()=>{$('#w').value='';weightMode();calculate()}
 $('#years').addEventListener('input',weightMode);$('#ageUnit').addEventListener('change',weightMode)
 
+function parseVial(v){
+ if(v.includes('=')){const [a,c]=v.split('='),[mg,dil]=a.split('+').map(Number);return {mg,dil,conc:+c}}
+ const [mg,ml]=v.split('/').map(Number);return {mg,ml,conc:mg/ml}
+}
+function vialLabel(v){const p=parseVial(v),g=x=>x>=1000?f(x/1000)+' g':f(x)+' mg';return p.dil?'فيال '+g(p.mg)+' + '+f(p.dil)+' mL ماء للحقن = '+f(p.conc)+' mg/mL':'أمبولة '+g(p.mg)+'/'+f(p.ml)+' mL ('+f(p.conc)+' mg/mL)'}
 function parseStrength(value){
  const [mass,volume='5']=value.split('/')
  return {mg:Number(mass.split('+')[0]),ml:Number(volume),label:mass.replace('+',' + ')+' mg/'+volume+' mL'}
@@ -500,7 +729,9 @@ function choose(d){
  $('#use').replaceChildren(...d.uses.map((u,i)=>new Option(u.ar+(u.en?' · '+u.en:''),String(i))))
  $('#use').value='0'
  const s=$('#strength');s.replaceChildren()
- $('#strengthBox').hidden=intravenous||!needsStrength()
+ $('#strengthBox').hidden=intravenous?!d.vials:!needsStrength()
+ $('#strengthLabel').textContent=intravenous?'الفيال أو الأمبولة (طريقة التحضير)':'تركيز العبوة بعد التحضير'
+ if(intravenous&&d.vials){for(const v of d.vials.split(' '))s.add(new Option(vialLabel(v),v));s.add(new Option('تركيز آخر','custom'));$('#manual').hidden=true}
  if(!intravenous){
    for(const v of (d.strengths||'').split(' ').filter(Boolean))s.add(new Option(bottleLabel(v),v))
    if(!d.combo)s.add(new Option('تركيز آخر من العبوة','custom'))
@@ -512,7 +743,7 @@ function needsStrength(){return selected&&selected.uses.some(u=>u.rows.some(r=>!
 function showUse(){
  const u=selected.uses[+$('#use').value]
  $('#useInfo').textContent=[u.info,selected.combo?'الجرعة تُحسب على الأموكسيسيلين وحده.':''].filter(Boolean).join(' ')
- $('#strengthBox').hidden=intravenous||u.rows.every(r=>/^mL/.test(r.kind))
+ $('#strengthBox').hidden=intravenous?!selected.vials:u.rows.every(r=>/^mL/.test(r.kind))
  const c=$('#cause');c.replaceChildren(...(u.causes||[]).map((x,i)=>new Option(x.ar,String(i))));$('#causeBox').hidden=!u.causes
 }
 /* Duration: Medscape row first; otherwise the chosen cause or the condition's own duration, with its source */
@@ -583,6 +814,7 @@ function render(r){
    else if(kind==='rx')html.push('<p class="rx" dir="ltr">'+esc(value)+'</p>')
    else if(kind==='freq')html.push('<p class="freq">'+ltr(esc(value))+'</p>')
    else if(kind==='step')html.push('<p class="steps" dir="ltr">'+esc(value)+'</p>')
+   else if(kind==='about')html.push('<div class="about"><b>ما هو المرض؟</b><p>'+esc(value)+'</p></div>')
    else if(kind==='warn')html.push('<span class="warn">⚠ '+esc(value)+'</span>')
    else if(kind==='src')html.push('<p class="src">'+esc(value)+(extra?' · <a href="'+esc(extra)+'" target="_blank" rel="noopener">فتح الصفحة</a>':'')+'</p>')
    else html.push('<p>'+ltr(esc(value))+'</p>')
@@ -597,7 +829,9 @@ function daysEn(t){
  if(!t)return ''
  if(/جرعة واحدة/.test(t))return 'single dose'
  if(/مستمر/.test(t))return 'continuous'
- t=t.split('·')[0].replace(/أسبوعان/,'2 أسابيع').replace(/شهران/,'2 أشهر')
+ t=t.split('·')[0].replace(/\([^)]*\)/g,'').replace(/أسبوعان/,'2 أسابيع').replace(/شهران/,'2 أشهر')
+ if(/48 ساعة بعد زوال/.test(t))return 'until 48 h after symptoms clear'
+ if(/دقيقة|ساعة/.test(t))return ''
  const nums=(t.match(/\d+(?:–\d+)?/g)||[]).slice(0,2);if(!nums.length)return ''
  const unit=/أسبوع|أسابيع/.test(t)?'weeks':/شهر|أشهر/.test(t)?'months':'days'
  return (/على الأقل/.test(t)?'≥ ':/حتى|لا يتجاوز/.test(t)?'up to ':'')+nums.join(' or ')+' '+(nums.join()==='1'?unit.slice(0,-1):unit)
@@ -630,6 +864,11 @@ function calculate(){
    r.push(['t','⁦'+title(selected)+'⁩ · '+u.ar])
    let strength=null
    const value=$('#strength').value
+   let vial=null
+   if(intravenous&&!$('#strengthBox').hidden){
+     vial=value==='custom'?{conc:num('mg')/num('ml')}:parseVial(value)
+     r.push(['t',value==='custom'?'التركيز: '+f(vial.conc)+' mg/mL':vialLabel(value)])
+   }
    if(!intravenous&&!$('#strengthBox').hidden){
      if(!value)throw 'اختر تركيز العبوة.'
      strength=value==='custom'?{mg:num('mg'),ml:num('ml')}:parseStrength(value)
@@ -658,6 +897,7 @@ function calculate(){
      }else if(intravenous||!strength){
        r.push(['big','الجرعة: '+range(lo,hi,fmg)+' mg']);rx.push([p.label,range(lo,hi,fmg)+' mg'])
        if(p.kind!=='mg'&&p.kind!=='mgday')r.push(['step',f(weight)+' kg × '+doseTxt+' '+unitTxt+(p.kind==='kgday'?' ÷ '+n:'')+' = '+range(lo,hi,fmg)+' mg'])
+       if(vial){const v=x=>x/vial.conc;rx[rx.length-1][1]+=' = '+range(v(lo),v(hi),fml)+' mL';r.push(['big','اسحب: '+range(v(lo),v(hi),fml)+' mL'],['step',range(lo,hi,fmg)+' mg ÷ '+f(vial.conc)+' mg/mL = '+range(v(lo),v(hi),fml)+' mL']);if(vial.mg&&hi>vial.mg)r.push(['t','تحتاج '+Math.ceil(hi/vial.mg)+' فيال/أمبولة لكل جرعة.'])}
        if(intravenous&&$('#volumeToggle').checked){const c=num('conc');rx[rx.length-1][1]+=' ('+range(lo/c,hi/c,fml)+' mL)';r.push(['t','حجم التسريب: '+range(lo/c,hi/c,fml)+' mL'],['step',range(lo,hi,fmg)+' mg ÷ '+f(c)+' mg/mL'])}
      }else{
        const ml=x=>x*strength.ml/strength.mg
@@ -677,7 +917,9 @@ function calculate(){
    if(dur.src&&dur.src!=='Medscape')r.push(['src','مصدر المدة: '+dur.src,dur.url])
    if(row.note)r.push(['t',row.note])
    const who=ageLabel(row);if(who)r.push(['t','الفئة: '+who])
-   r.push(['src','المصدر: Medscape'+(u.en?' — '+u.en:''),selected.url])
+   const cz=u.causes?u.causes[+$('#cause').value||0]:null,ab=(cz&&cz.about)||u.about
+   if(ab)r.push(['about',ab])
+   r.push(['src','المصدر: '+(selected.src||'Medscape')+(u.en?' — '+u.en:''),selected.url])
    render(r);return true
  }catch(err){
    if(typeof err!=='string')console.error(err)
