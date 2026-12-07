@@ -1,5 +1,5 @@
 // Pharmedex v16: all paths relative to the folder the app is served from (root or sub-folder).
-const cacheName = 'pharmedex-offline-v19';
+const cacheName = 'pharmedex-offline-v20';
 const scope = new URL('./', self.registration.scope).href;
 const indexUrl = new URL('index.html', scope).href;
 const assets = ['192.png', '512.png', 'manifest.json'].map(p => new URL(p, scope).href);
